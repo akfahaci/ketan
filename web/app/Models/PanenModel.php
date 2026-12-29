@@ -28,6 +28,7 @@ class PanenModel extends ModelDasar
     public function daftar(array $s): self
     {
         $this->select('panen.*, l.nama AS lahan, p.nama AS petani, k.nama AS komoditas')
+            ->select('(SELECT COUNT(*) FROM kegiatan_foto f WHERE f.panen_id = panen.id) AS jumlah_foto', false)
             ->join('lahan l', 'l.id = panen.lahan_id')
             ->join('petani p', 'p.id = panen.petani_id')
             ->join('komoditas k', 'k.id = panen.komoditas_id')

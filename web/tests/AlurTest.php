@@ -317,14 +317,29 @@ final class AlurTest extends CIUnitTestCase
         file_put_contents($jpg, base64_decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA='));
         $this->assertNull(Foto::masalah($jpg));
         $this->assertNotNull(Foto::masalah(__FILE__));
-        Foto::simpan($jpg, $budi);
+        Foto::simpan($jpg, 'kegiatan', $budi);
+        $foto = Foto::milik('kegiatan', $budi)[0];
+
+        // Foto di catatan panen dan biaya ikut tampil di Kegiatan tani, tanpa foto tidak.
+        $panen = $this->isi('panen', ['lahan_id' => $this->lahanA, 'petani_id' => $this->petaniA, 'komoditas_id' => 1, 'tanggal_panen' => '2026-06-01', 'luas_panen_ha' => 0.5, 'jumlah_kg' => 100]);
+        $biaya = $this->isi('biaya', ['lahan_id' => $this->lahanB, 'petani_id' => $this->petaniB, 'tanggal' => '2026-06-01', 'jenis' => 'Pupuk', 'jumlah' => 1000]);
+        $this->buka('petugas', 'kegiatan')->assertDontSee('Panen padi');
+        Foto::simpan($jpg, 'panen', $panen);
+        Foto::simpan($jpg, 'biaya', $biaya);
         unlink($jpg);
-        $foto = Foto::milik($budi)[0];
+        $this->buka('petugas', 'kegiatan?jenis=Panen')->assertSee('Panen padi');
+        $this->buka('petugas', "kegiatan?jenis=Pemupukan&lahan_id={$this->lahanB}")->assertSee('Biaya pupuk');
+        $isi = $this->buka('petani', 'kegiatan');
+        $isi->assertSee('Panen padi');
+        $isi->assertDontSee('Biaya pupuk');
+        $this->buka('petani', "panen/{$panen}")->assertSee('Simpan foto');
+        $this->buka('petani', 'foto/' . Foto::milik('panen', $panen)[0]['id'])->assertOK();
+        $fotoBiaya = Foto::milik('biaya', $biaya)[0];
         $this->assertFileExists(Foto::jalur($foto['berkas']));
-        $this->assertStringContainsString('image/jpeg', $this->buka('petugas', "kegiatan/foto/{$foto['id']}")->response()->getHeaderLine('Content-Type'));
+        $this->assertStringContainsString('image/jpeg', $this->buka('petugas', "foto/{$foto['id']}")->response()->getHeaderLine('Content-Type'));
         $pdf = $this->buka('petugas', "kegiatan?unduh=pdf&petani_id={$this->petaniB}")->response();
         $this->assertStringContainsString('application/pdf', $pdf->getHeaderLine('Content-Type'));
-        foreach (["kegiatan/{$budi}", "kegiatan/foto/{$foto['id']}"] as $u) {
+        foreach (["kegiatan/{$budi}", "foto/{$foto['id']}", "biaya/{$biaya}", "foto/{$fotoBiaya['id']}"] as $u) {
             try {
                 $this->buka('petani', $u);
                 $this->fail("{$u} seharusnya tidak bisa dibuka");
@@ -337,6 +352,13 @@ final class AlurTest extends CIUnitTestCase
         $this->kirim('admin', "kegiatan/{$budi}/hapus");
         $this->dontSeeInDatabase('kegiatan_foto', ['id' => $foto['id']]);
         $this->assertFileDoesNotExist(Foto::jalur($foto['berkas']));
+        $this->kirim('admin', "foto/{$fotoBiaya['id']}/hapus");
+        $this->assertFileDoesNotExist(Foto::jalur($fotoBiaya['berkas']));
+        $this->seeInDatabase('biaya', ['id' => $biaya]);
+        $berkas = Foto::milik('panen', $panen)[0]['berkas'];
+        $this->kirim('admin', "panen/{$panen}/hapus");
+        $this->dontSeeInDatabase('panen', ['id' => $panen]);
+        $this->assertFileDoesNotExist(Foto::jalur($berkas));
     }
 
     public function testSemuaLaporanBisaDibukaDanDiunduh(): void

@@ -191,6 +191,13 @@ CREATE TABLE kegiatan_foto (
     CONSTRAINT fk_foto_kegiatan FOREIGN KEY (kegiatan_id) REFERENCES kegiatan (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+ALTER TABLE kegiatan_foto
+    MODIFY kegiatan_id INT UNSIGNED NULL,
+    ADD panen_id INT UNSIGNED NULL AFTER kegiatan_id,
+    ADD biaya_id INT UNSIGNED NULL AFTER panen_id,
+    ADD CONSTRAINT fk_foto_panen FOREIGN KEY (panen_id) REFERENCES panen (id) ON DELETE CASCADE,
+    ADD CONSTRAINT fk_foto_biaya FOREIGN KEY (biaya_id) REFERENCES biaya (id) ON DELETE CASCADE;
+
 INSERT INTO komoditas (nama, kategori, created_at, updated_at) VALUES
     ('Padi', 'Tanaman pangan', NOW(), NOW()),
     ('Padi ketan', 'Tanaman pangan', NOW(), NOW()),
@@ -220,4 +227,5 @@ CREATE TABLE migrations (
 INSERT INTO migrations (version, class, `group`, namespace, time, batch) VALUES
     ('2026-12-29-000001', 'App\\Database\\Migrations\\TahapPertama', 'default', 'App', UNIX_TIMESTAMP(), 1),
     ('2026-12-29-000002', 'App\\Database\\Migrations\\Biaya', 'default', 'App', UNIX_TIMESTAMP(), 1),
-    ('2026-12-29-000003', 'App\\Database\\Migrations\\Kegiatan', 'default', 'App', UNIX_TIMESTAMP(), 1);
+    ('2026-12-29-000003', 'App\\Database\\Migrations\\Kegiatan', 'default', 'App', UNIX_TIMESTAMP(), 1),
+    ('2026-12-29-000004', 'App\\Database\\Migrations\\FotoPerCatatan', 'default', 'App', UNIX_TIMESTAMP(), 1);

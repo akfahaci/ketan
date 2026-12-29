@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\KegiatanTani;
 use App\Models\AcuanModel;
 use App\Models\BiayaModel;
 use App\Models\LahanModel;
@@ -38,7 +39,7 @@ class Lahan extends BaseController
     {
         $l = $this->wajibAda(model(LahanModel::class)->daftar([])->find($id));
 
-        return view('lahan/lihat', ['judul' => $l['nama'], 'l' => $l, 'panen' => model(PanenModel::class)->daftar(['lahan_id' => $id])->findAll(), 'biaya' => model(BiayaModel::class)->daftar(['lahan_id' => $id])->findAll()]);
+        return view('lahan/lihat', ['judul' => $l['nama'], 'l' => $l, 'panen' => model(PanenModel::class)->daftar(['lahan_id' => $id])->findAll(), 'kegiatan' => KegiatanTani::ambil(['lahan_id' => $id], 3), 'biaya' => model(BiayaModel::class)->daftar(['lahan_id' => $id])->findAll()]);
     }
 
     public function formulir(int $id = 0)

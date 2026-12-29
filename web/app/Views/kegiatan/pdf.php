@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="id"><head><meta charset="utf-8"><title>Dokumentasi kegiatan</title>
+<html lang="id"><head><meta charset="utf-8"><title>Kegiatan tani</title>
 <style>
 @page{margin:36px 40px 50px}
 body{font-family:Helvetica,sans-serif;font-size:10px;color:#24122a}
@@ -12,9 +12,9 @@ p{margin:0 0 8px;color:#55465a}
 .foto tr,h2,.ket{page-break-inside:avoid}h2,.ket{page-break-after:avoid}
 </style></head><body>
 <div class="kop"><b><?= esc($instansi ?: 'KETAN') ?></b><br>Sistem Informasi Ketahanan Pangan</div>
-<h1>Dokumentasi kegiatan<?= $untuk ? ': ' . esc($untuk) : '' ?></h1>
+<h1>Dokumentasi kegiatan tani<?= $untuk ? ': ' . esc($untuk) : '' ?></h1>
 <p><?= count($data) ?> kegiatan. Dicetak <?= tanggal(date('Y-m-d')) . date(' H.i') ?> oleh <?= esc(saya('nama')) ?>.</p>
-<?php foreach ($data as $k): $foto = array_values(array_filter(array_column(\App\Libraries\Foto::milik((int) $k['id']), 'berkas'), static fn ($f) => is_file(\App\Libraries\Foto::jalur($f)))) ?>
+<?php foreach ($data as $k): $foto = array_values(array_filter(array_column(\App\Libraries\Foto::milik($k['sumber'], (int) $k['id']), 'berkas'), static fn ($f) => is_file(\App\Libraries\Foto::jalur($f)))) ?>
 <div class="k">
     <h2><?= esc($k['judul']) ?></h2>
     <p class="ket"><?= tanggal($k['tanggal']) ?>, <?= esc($k['jenis']) ?>. <?= $k['petani'] ? esc($k['petani']) . ($k['kelompok'] ? ' (' . esc($k['kelompok']) . ')' : '') : 'Kelompok ' . esc($k['kelompok']) ?><?= $k['lahan'] ? '. Lahan ' . esc($k['lahan']) : '' ?></p>

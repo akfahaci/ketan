@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\Foto;
 use App\Models\AcuanModel;
 use App\Models\BiayaModel;
 use App\Models\LahanModel;
@@ -23,6 +24,13 @@ class Biaya extends BaseController
         return view('biaya/daftar', ['judul' => 'Biaya usaha tani', 's' => $s, 'data' => $model->paginate(20), 'pager' => $model->pager]);
     }
 
+    public function lihat(int $id)
+    {
+        $b = $this->wajibAda(model(BiayaModel::class)->daftar([])->find($id));
+
+        return view('biaya/lihat', ['judul' => 'Biaya ' . mb_strtolower($b['jenis']), 'b' => $b, 'foto' => Foto::milik('biaya', $id)]);
+    }
+
     public function formulir(int $id = 0)
     {
         $b     = $id ? $this->wajibAda(model(BiayaModel::class)->find($id)) : ['id' => 0, 'lahan_id' => $this->saring(['lahan_id'])['lahan_id'], 'tanggal' => date('Y-m-d')];
@@ -34,7 +42,7 @@ class Biaya extends BaseController
         return view('biaya/formulir', [
             'judul'     => $id ? 'Ubah biaya' : 'Catat biaya', 'b' => $b,
             'lahan'     => $lahan ? [$lahan['id'] => $lahan['nama'] . ' - ' . $lahan['petani'] . ' (' . desimal($lahan['luas_ha'], 4) . ' ha)'] : [],
-            'komoditas' => AcuanModel::pilihan('komoditas'),
+            'komoditas' => AcuanModel::pilihan('komoditas'), 'foto' => $id ? count(Foto::milik('biaya', $id)) : 0,
         ]);
     }
 
@@ -52,9 +60,15 @@ class Biaya extends BaseController
             return $this->salah(['lahan_id' => 'Pilih lahan dari daftar.']);
         }
         $data['petani_id'] = $lama && $lama['lahan_id'] === $lahan['id'] ? $lama['petani_id'] : $lahan['petani_id'];
-        if (! $this->rekam($model, $data, $id, 'biaya', $lahan['nama'] . ', ' . $data['jenis'] . ' ' . rupiah((float) $data['jumlah']))) {
+        $foto = $this->fotoKiriman($id ? count(Foto::milik('biaya', $id)) : 0);
+        if (is_string($foto)) {
+            return $this->salah(['foto' => $foto]);
+        }
+        $baru = $this->rekam($model, $data, $id, 'biaya', $lahan['nama'] . ', ' . $data['jenis'] . ' ' . rupiah((float) $data['jumlah']));
+        if (! $baru) {
             return $this->salah($model->errors());
         }
+        $this->tempelFoto($foto, 'biaya', $baru);
         // Biaya biasanya dicatat beberapa sekaligus, jadi ada tombol untuk langsung ke catatan berikutnya.
         $ke = $this->request->getPost('lagi') ? 'biaya/tambah?lahan_id=' . $lahan['id'] : 'biaya';
 
@@ -66,6 +80,6 @@ class Biaya extends BaseController
         $model = model(BiayaModel::class);
         $b     = $this->wajibAda($model->find($id));
 
-        return $this->buang($model, $id, 'biaya', $b['jenis'] . ' ' . rupiah($b['jumlah']) . ', ' . $b['tanggal'], '', 'biaya');
+        return $this->buangBerfoto($model, 'biaya', $id, $b['jenis'] . ' ' . rupiah($b['jumlah']) . ', ' . $b['tanggal']);
     }
 }

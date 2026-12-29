@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\Foto;
 use App\Models\ModelDasar;
 use CodeIgniter\Controller;
 use CodeIgniter\Database\Exceptions\DatabaseException;
@@ -106,6 +107,41 @@ abstract class BaseController extends Controller
         $this->catat('Menghapus', $objek, $id, $ket);
 
         return redirect()->to($kembali)->with('sukses', ucfirst($objek) . ' sudah dihapus.');
+    }
+
+    /** Foto dari formulir: daftar berkas sementara, atau alasan bila ada yang ditolak. */
+    protected function fotoKiriman(int $sudahAda = 0): array|string
+    {
+        $foto = [];
+        foreach ($this->request->getFileMultiple('foto') ?? [] as $f) {
+            if ($f->getError() === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+            $masalah = $f->isValid() ? Foto::masalah($f->getTempName()) : 'Foto gagal dikirim, mungkin karena terlalu besar. Coba lagi.';
+            if ($masalah) {
+                return $masalah;
+            }
+            $foto[] = $f->getTempName();
+        }
+
+        return count($foto) + $sudahAda > Foto::MAKS ? 'Satu catatan memuat paling banyak ' . Foto::MAKS . ' foto.' : $foto;
+    }
+
+    protected function tempelFoto(array $foto, string $sumber, int $id): void
+    {
+        foreach ($foto as $f) {
+            Foto::simpan($f, $sumber, $id);
+        }
+    }
+
+    /** Menghapus catatan beserta berkas fotonya. Baris fotonya ikut terhapus oleh basis data. */
+    protected function buangBerfoto(ModelDasar $model, string $sumber, int $id, string $ket): RedirectResponse
+    {
+        $foto  = Foto::milik($sumber, $id);
+        $hasil = $this->buang($model, $id, $sumber, $ket, '', $sumber);
+        array_map([Foto::class, 'buangBerkas'], array_column($foto, 'berkas'));
+
+        return $hasil;
     }
 
     protected function catat(string $aksi, string $objek, ?int $id, string $ket = ''): void

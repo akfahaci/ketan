@@ -37,7 +37,7 @@
             <?= view('panen/tabel', ['data' => $panen, 'ringkas' => true]) ?>
         </div></div>
         <div class="col-12"><div class="card">
-            <div class="card-header"><h2 class="card-title">Dokumentasi kegiatan</h2><div class="card-actions btn-list"><?php if ($kegiatan): ?><a class="btn btn-sm" href="<?= site_url('kegiatan?petani_id=' . $p['id']) ?>">Lihat semua</a><?php endif ?><a class="btn btn-sm" href="<?= site_url('kegiatan/tambah?petani_id=' . $p['id']) ?>"><?= ikon('plus') ?>Tambah</a></div></div>
+            <div class="card-header"><h2 class="card-title">Kegiatan tani</h2><div class="card-actions btn-list"><?php if ($kegiatan): ?><a class="btn btn-sm" href="<?= site_url('kegiatan?petani_id=' . $p['id']) ?>">Lihat semua</a><?php endif ?><a class="btn btn-sm" href="<?= site_url('kegiatan/tambah?petani_id=' . $p['id']) ?>"><?= ikon('plus') ?>Tambah</a></div></div>
             <div class="card-body"><?php if ($kegiatan): ?><?= view('kegiatan/kartu', ['data' => $kegiatan]) ?><?php else: ?><span class="text-secondary">Belum ada kegiatan.</span><?php endif ?></div>
         </div></div>
     </div></div>

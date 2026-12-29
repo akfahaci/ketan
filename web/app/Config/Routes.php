@@ -31,7 +31,10 @@ $routes->group('', ['filter' => 'masuk'], static function ($routes) {
     $routes->get('kegiatan/tambah', 'Kegiatan::formulir');
     $routes->post('kegiatan/simpan', 'Kegiatan::simpan');
     $routes->get('kegiatan/(:num)', 'Kegiatan::lihat/$1');
-    $routes->get('kegiatan/foto/(:num)', 'Kegiatan::foto/$1');
+    $routes->get('foto/(:num)', 'Foto::tampil/$1');
+    $routes->post('foto/(kegiatan|panen|biaya)/(:num)', 'Foto::tambah/$1/$2');
+    $routes->get('panen/(:num)', 'Panen::lihat/$1');
+    $routes->get('biaya/(:num)', 'Biaya::lihat/$1');
     $routes->get('laporan/laba-rugi', 'Laporan::lihat/laba-rugi');
     $routes->get('pemodalan', 'Pemodalan::index');
     $routes->get('pemodalan/tambah', 'Pemodalan::formulir');
@@ -72,7 +75,7 @@ $routes->group('', ['filter' => 'masuk:admin'], static function ($routes) {
     $routes->post('lahan/(:num)/hapus', 'Lahan::hapus/$1');
     $routes->post('panen/(:num)/hapus', 'Panen::hapus/$1');
     $routes->post('kegiatan/(:num)/hapus', 'Kegiatan::hapus/$1');
-    $routes->post('kegiatan/foto/(:num)/hapus', 'Kegiatan::hapusFoto/$1');
+    $routes->post('foto/(:num)/hapus', 'Foto::hapus/$1');
     $routes->post('biaya/(:num)/hapus', 'Biaya::hapus/$1');
     $routes->post('pemodalan/(:num)/hapus', 'Pemodalan::hapus/$1');
     $routes->post('acuan/(:segment)/(:num)/hapus', 'Acuan::hapus/$1/$2');

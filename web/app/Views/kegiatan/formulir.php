@@ -1,4 +1,4 @@
-<?php $this->setData(['kembali' => ['kegiatan', 'Dokumentasi kegiatan']]); $salah = session('salah')['foto'] ?? null ?>
+<?php $this->setData(['kembali' => ['kegiatan', 'Kegiatan tani']]) ?>
 <?= $this->extend('kerangka') ?>
 <?= $this->section('isi') ?>
 <form class="card" method="post" action="<?= site_url('kegiatan/simpan') ?>" enctype="multipart/form-data">
@@ -12,13 +12,7 @@
         <?php endif ?>
         <?= isian('lahan_id', 'Lahan', $k['lahan_id'], ['cari' => 'lahan/cari', 'pilihan' => $lahan, 'kosong' => 'Tidak khusus satu lahan', 'kolom' => 'col-12', 'atribut' => $staf ? 'data-ikut="petani_id"' : '']) ?>
         <?= isian('uraian', 'Uraian', $k['uraian'] ?? '', ['tipe' => 'textarea', 'kolom' => 'col-12']) ?>
-        <div class="col-12">
-            <label class="form-label" for="foto">Foto</label>
-            <input class="form-control<?= $salah ? ' is-invalid' : '' ?>" type="file" id="foto" name="foto[]" accept="image/*" multiple data-foto="<?= \App\Libraries\Foto::MAKS_KEGIATAN - (int) $k['jumlah_foto'] ?>" aria-describedby="foto-pesan">
-            <div class="form-hint" id="foto-pesan" role="status">Paling banyak <?= \App\Libraries\Foto::MAKS_KEGIATAN ?> foto per kegiatan. Foto dikecilkan otomatis sebelum dikirim.</div>
-            <?php if ($salah): ?><div class="invalid-feedback d-block"><?= esc($salah) ?></div><?php endif ?>
-            <div class="foto-pratinjau" id="foto-pratinjau"></div>
-        </div>
+        <?= view('foto/isian', ['ada' => $foto]) ?>
     </div></div>
     <?= view('bagian/tombol', ['batal' => $k['id'] ? 'kegiatan/' . $k['id'] : 'kegiatan']) ?>
 </form>

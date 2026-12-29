@@ -25,6 +25,7 @@ class BiayaModel extends ModelDasar
     public function daftar(array $s): self
     {
         $this->select('biaya.*, l.nama AS lahan, p.nama AS petani, k.nama AS komoditas')
+            ->select('(SELECT COUNT(*) FROM kegiatan_foto f WHERE f.biaya_id = biaya.id) AS jumlah_foto', false)
             ->join('lahan l', 'l.id = biaya.lahan_id')
             ->join('petani p', 'p.id = biaya.petani_id')
             ->join('komoditas k', 'k.id = biaya.komoditas_id', 'left')

@@ -78,9 +78,9 @@
   const pilihFoto = document.querySelector('[data-foto]');
   if (pilihFoto && window.createImageBitmap && window.DataTransfer) pilihFoto.addEventListener('change', async () => {
     const pesan = document.getElementById('foto-pesan'), pratinjau = document.getElementById('foto-pratinjau');
-    const kirim = pilihFoto.form.querySelector('button[type=submit]'), maks = Number(pilihFoto.dataset.foto);
+    const kirim = pilihFoto.form.querySelectorAll('button[type=submit]'), maks = Number(pilihFoto.dataset.foto);
     const semua = [...pilihFoto.files], hasil = new DataTransfer(), gagal = [];
-    kirim.disabled = true;
+    kirim.forEach((k) => { k.disabled = true; });
     pratinjau.replaceChildren();
     for (const [i, f] of semua.slice(0, maks).entries()) {
       pesan.textContent = `Menyiapkan foto ${i + 1} dari ${Math.min(semua.length, maks)}...`;
@@ -95,7 +95,7 @@
       } catch { gagal.push(f.name); }
     }
     pilihFoto.files = hasil.files;
-    kirim.disabled = false;
+    kirim.forEach((k) => { k.disabled = false; });
     pesan.textContent = `${hasil.files.length} foto siap dikirim.` + (semua.length > maks ? ` Hanya ${maks} foto pertama yang dipakai.` : '') + (gagal.length ? ` Tidak bisa dibaca: ${gagal.join(', ')}. Pakai foto JPG atau PNG.` : '');
   });
 

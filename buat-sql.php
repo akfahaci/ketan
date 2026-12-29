@@ -23,6 +23,12 @@ namespace {
         echo "CREATE TABLE {$nama} (\n{$kolom}\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;\n\n";
     }
 
+    foreach ($migrasi as $k) {
+        foreach ($k->hasConstant('UBAH') ? $k->getConstant('UBAH') : [] as $sql) {
+            echo preg_replace('/^ {12}/m', '    ', $sql) . ";\n\n";
+        }
+    }
+
     // Isi awal dibaca dari migrasi yang sama.
     $db = new class () {
         private string $nama = '';

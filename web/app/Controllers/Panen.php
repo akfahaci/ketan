@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Libraries\Foto;
 use App\Models\AcuanModel;
 use App\Models\LahanModel;
 use App\Models\PanenModel;
@@ -22,6 +23,13 @@ class Panen extends BaseController
         return view('panen/daftar', ['judul' => 'Hasil panen', 's' => $s, 'data' => $model->paginate(20), 'pager' => $model->pager, 'komoditas' => AcuanModel::pilihan('komoditas')]);
     }
 
+    public function lihat(int $id)
+    {
+        $h = $this->wajibAda(model(PanenModel::class)->daftar([])->find($id));
+
+        return view('panen/lihat', ['judul' => 'Panen ' . mb_strtolower($h['komoditas']) . ', ' . tanggal($h['tanggal_panen']), 'h' => $h, 'foto' => Foto::milik('panen', $id)]);
+    }
+
     public function formulir(int $id = 0)
     {
         $h     = $id ? $this->wajibAda(model(PanenModel::class)->find($id)) : ['id' => 0, 'lahan_id' => $this->saring(['lahan_id'])['lahan_id'], 'tanggal_panen' => date('Y-m-d')];
@@ -33,7 +41,7 @@ class Panen extends BaseController
         return view('panen/formulir', [
             'judul'     => $id ? 'Ubah hasil panen' : 'Catat hasil panen', 'h' => $h,
             'lahan'     => $lahan ? [$lahan['id'] => $lahan['nama'] . ' - ' . $lahan['petani'] . ' (' . desimal($lahan['luas_ha'], 4) . ' ha)'] : [],
-            'komoditas' => AcuanModel::pilihan('komoditas'),
+            'komoditas' => AcuanModel::pilihan('komoditas'), 'foto' => $id ? count(Foto::milik('panen', $id)) : 0,
         ]);
     }
 
@@ -55,9 +63,18 @@ class Panen extends BaseController
         if (is_numeric($data['luas_panen_ha']) && (float) $data['luas_panen_ha'] > (float) $lahan['luas_ha']) {
             return $this->salah(['luas_panen_ha' => 'Luas panen melebihi luas lahan (' . desimal($lahan['luas_ha'], 4) . ' ha).']);
         }
+        $foto = $this->fotoKiriman($id ? count(Foto::milik('panen', $id)) : 0);
+        if (is_string($foto)) {
+            return $this->salah(['foto' => $foto]);
+        }
         $id = $this->rekam($model, $data, $id, 'panen', $lahan['nama'] . ', ' . $data['jumlah_kg'] . ' kg');
 
-        return $id ? redirect()->to('panen')->with('sukses', 'Hasil panen tersimpan.') : $this->salah($model->errors());
+        if (! $id) {
+            return $this->salah($model->errors());
+        }
+        $this->tempelFoto($foto, 'panen', $id);
+
+        return redirect()->to($foto ? "panen/{$id}" : 'panen')->with('sukses', 'Hasil panen tersimpan.');
     }
 
     public function hapus(int $id)
@@ -65,6 +82,6 @@ class Panen extends BaseController
         $model = model(PanenModel::class);
         $h     = $this->wajibAda($model->find($id));
 
-        return $this->buang($model, $id, 'panen', $h['tanggal_panen'] . ', ' . $h['jumlah_kg'] . ' kg', '', 'panen');
+        return $this->buangBerfoto($model, 'panen', $id, $h['tanggal_panen'] . ', ' . $h['jumlah_kg'] . ' kg');
     }
 }

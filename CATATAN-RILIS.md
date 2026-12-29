@@ -1,1 +1,3 @@
-- Akun petani bisa dibuat langsung dari halaman petaninya, sudah tertaut ke datanya. Admin juga melihat di sana apakah petani itu sudah punya akun dan kapan terakhir masuk.
+- Foto sekarang ditambahkan langsung di catatan kegiatannya: saat mencatat panen, biaya seperti pupuk dan benih, atau kegiatan lain. Foto juga bisa ditambah sesudahnya dengan membuka catatan itu.
+- Menu Dokumentasi kegiatan diganti menjadi Kegiatan tani, di kelompok Produksi. Isinya semua kegiatan berfoto per petani, kelompok tani, dan lahan.
+- Kegiatan dan foto yang sudah tersimpan tetap ada.

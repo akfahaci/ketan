@@ -72,9 +72,11 @@ Sebagai admin, buka halaman seorang petani, lalu pilih **Buat akun**. Isi email 
 
 - **Laba rugi** adalah nilai panen dikurangi biaya yang dicatat di menu Biaya usaha tani. Panen tanpa harga jual belum dihitung. Modal, angsuran, dan jasa pinjaman tidak termasuk. Buka untuk satu petani dari halaman petaninya, atau untuk satu kelompok dari menu Kelompok tani.
 
-## Dokumentasi kegiatan
+## Kegiatan tani dan fotonya
 
-- Setiap kegiatan milik satu petani atau satu kelompok tani, dengan paling banyak 12 foto. Anggota melihat kegiatannya sendiri dan kegiatan kelompoknya.
+- Foto ditambahkan langsung saat mencatat panen, biaya, atau kegiatan lain seperti tanam, penyuluhan, dan rapat. Setiap catatan memuat paling banyak 12 foto. Untuk menambah foto sesudahnya, buka catatannya lewat tanggal di daftar.
+- Menu **Kegiatan tani** menampilkan kegiatan, ditambah panen dan biaya yang berfoto. Bisa disaring per kelompok tani, dan dibuka per petani atau per lahan dari halamannya.
+- Anggota melihat kegiatannya sendiri dan kegiatan kelompoknya.
 - Foto dikecilkan di HP atau komputer sebelum dikirim, lalu disimpan di `writable/uploads/kegiatan`.
 - Tombol PDF memuat paling banyak 25 kegiatan sesuai saringan, masing-masing dengan empat foto pertama.
 - Di aplikasi Android, memilih foto butuh aplikasi versi 1.1.

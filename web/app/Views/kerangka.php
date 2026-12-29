@@ -3,11 +3,11 @@ $staf  = saya('peran') !== 'petani';
 $menu  = $staf ? [['', 'home', 'Dasbor'], ['petani', 'users', 'Petani'], ['lahan', 'map-2', 'Lahan'], ['panen', 'basket', 'Panen'], ['pemodalan', 'coin', 'Pemodalan']]
     : [['', 'home', 'Dasbor'], ['petani/' . saya('petani_id'), 'user', 'Profil'], ['lahan', 'map-2', 'Lahan'], ['panen', 'basket', 'Panen'], ['pemodalan', 'coin', 'Pemodalan']];
 $grup  = $staf ? [
-    'Petani dan lahan' => [['petani', 'users', 'Petani'], ['acuan/kelompok', 'users-group', 'Kelompok tani'], ['lahan', 'map-2', 'Lahan'], ['kegiatan', 'camera', 'Dokumentasi kegiatan']],
-    'Produksi'         => [['panen', 'basket', 'Hasil panen'], ['biaya', 'cash', 'Biaya usaha tani'], ['acuan/komoditas', 'plant-2', 'Komoditas']],
+    'Petani dan lahan' => [['petani', 'users', 'Petani'], ['acuan/kelompok', 'users-group', 'Kelompok tani'], ['lahan', 'map-2', 'Lahan']],
+    'Produksi'         => [['kegiatan', 'camera', 'Kegiatan tani'], ['panen', 'basket', 'Hasil panen'], ['biaya', 'cash', 'Biaya usaha tani'], ['acuan/komoditas', 'plant-2', 'Komoditas']],
     'Peta dan laporan' => [['peta', 'map-pin', 'Peta lahan'], ['laporan', 'file-invoice', 'Laporan']],
     'Permodalan'       => [['pemodalan', 'coin', 'Pemodalan'], ['acuan/sumber-modal', 'cash', 'Sumber modal']],
-] : ['Data saya' => [...array_slice($menu, 1), ['biaya', 'cash', 'Biaya usaha tani'], ['peta', 'map-pin', 'Peta lahan'], ['kegiatan', 'camera', 'Dokumentasi kegiatan'], ['laporan/laba-rugi', 'file-invoice', 'Laba rugi']]];
+] : ['Data saya' => [...array_slice($menu, 1), ['biaya', 'cash', 'Biaya usaha tani'], ['peta', 'map-pin', 'Peta lahan'], ['kegiatan', 'camera', 'Kegiatan tani'], ['laporan/laba-rugi', 'file-invoice', 'Laba rugi']]];
 if (saya('peran') === 'admin') {
     $grup['Sistem'] = [['pengguna', 'user-cog', 'Pengguna'], ['riwayat', 'history', 'Riwayat perubahan'], ['pembaruan', 'refresh', 'Pembaruan aplikasi']];
 }
