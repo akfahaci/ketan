@@ -228,6 +228,22 @@ CREATE TABLE pemodalan_tahap (
     CONSTRAINT fk_tahap_modal FOREIGN KEY (pemodalan_id) REFERENCES pemodalan (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+CREATE TABLE kas_modal (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    tanggal DATE NOT NULL,
+    jenis ENUM('Modal masuk','Modal keluar','Pencairan','Pembayaran') NOT NULL,
+    jumlah BIGINT UNSIGNED NOT NULL,
+    keterangan VARCHAR(200) NULL,
+    pemodalan_id INT UNSIGNED NULL,
+    angsuran_id INT UNSIGNED NULL,
+    pengguna_id INT UNSIGNED NULL,
+    created_at DATETIME NULL, updated_at DATETIME NULL,
+    KEY kas_tanggal (tanggal),
+    CONSTRAINT fk_kas_modal FOREIGN KEY (pemodalan_id) REFERENCES pemodalan (id),
+    CONSTRAINT fk_kas_angsuran FOREIGN KEY (angsuran_id) REFERENCES angsuran (id) ON DELETE CASCADE,
+    CONSTRAINT fk_kas_pengguna FOREIGN KEY (pengguna_id) REFERENCES pengguna (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 ALTER TABLE kegiatan_foto
     MODIFY kegiatan_id INT UNSIGNED NULL,
     ADD panen_id INT UNSIGNED NULL AFTER kegiatan_id,
@@ -247,6 +263,11 @@ UPDATE pemodalan SET jumlah_cair = jumlah_disetujui WHERE tanggal_cair IS NOT NU
 ALTER TABLE pemodalan DROP COLUMN kewajiban;
 
 ALTER TABLE pemodalan ADD kewajiban BIGINT UNSIGNED GENERATED ALWAYS AS (CASE WHEN skema = 'Pinjaman' THEN ROUND(COALESCE(jumlah_cair, 0) * (1 + persen / 100)) END) STORED AFTER alasan_sekaligus;
+
+ALTER TABLE kelompok_tani ADD pagu BIGINT UNSIGNED NULL AFTER kecamatan;
+
+ALTER TABLE pemodalan MODIFY sumber_id INT UNSIGNED NULL, ADD pengaju_id INT UNSIGNED NULL AFTER sumber_id,
+    ADD CONSTRAINT fk_modal_pengaju FOREIGN KEY (pengaju_id) REFERENCES pengguna (id) ON DELETE SET NULL;
 
 INSERT INTO komoditas (nama, kategori, created_at, updated_at) VALUES
     ('Padi', 'Tanaman pangan', NOW(), NOW()),
@@ -280,4 +301,5 @@ INSERT INTO migrations (version, class, `group`, namespace, time, batch) VALUES
     ('2026-12-29-000003', 'App\\Database\\Migrations\\Kegiatan', 'default', 'App', UNIX_TIMESTAMP(), 1),
     ('2026-12-29-000004', 'App\\Database\\Migrations\\FotoPerCatatan', 'default', 'App', UNIX_TIMESTAMP(), 1),
     ('2026-12-29-000005', 'App\\Database\\Migrations\\Musim', 'default', 'App', UNIX_TIMESTAMP(), 1),
-    ('2026-12-29-000006', 'App\\Database\\Migrations\\BiayaTahap', 'default', 'App', UNIX_TIMESTAMP(), 1);
+    ('2026-12-29-000006', 'App\\Database\\Migrations\\BiayaTahap', 'default', 'App', UNIX_TIMESTAMP(), 1),
+    ('2026-12-29-000007', 'App\\Database\\Migrations\\KasModal', 'default', 'App', UNIX_TIMESTAMP(), 1);

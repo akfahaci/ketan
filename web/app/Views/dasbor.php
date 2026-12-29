@@ -21,7 +21,7 @@
         $staf ? ['petani?status=Aktif', 'users', desimal($petani, 0), 'Petani aktif', ''] : null,
         ['lahan', 'map-2', desimal($lahan['luas']) . ' ha', 'Luas lahan', desimal($lahan['n'], 0) . ' lahan'],
         ['panen?tahun=' . $tahun, 'basket', berat($panen['kg']), 'Hasil panen ' . $tahun, 'Nilai ' . rupiah($panen['nilai'])],
-        ['pemodalan?status=Dicairkan', 'coin', rupiah($sisa), 'Sisa pinjaman berjalan', ''],
+        ['pemodalan?status=Dicairkan', 'coin', rupiah($sisa), 'Sisa pinjaman berjalan', $staf ? 'Saldo kas modal ' . rupiah($saldo) : ''],
     ] as $k): if (! $k) continue; ?>
         <div class="<?= $staf ? 'col-6 col-xl-3' : 'col-sm-4' ?>"><a class="card card-link ringkas" href="<?= site_url($k[0]) ?>"><div class="card-body">
             <div class="text-secondary"><?= ikon($k[1]) ?><?= $k[3] ?></div><div class="nilai"><?= $k[2] ?></div><div class="text-secondary small"><?= $k[4] ?: '&nbsp;' ?></div>

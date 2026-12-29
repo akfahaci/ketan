@@ -49,7 +49,7 @@ class Laporan
         'lahan'     => ['desa' => "CONCAT(l.desa, ', ', l.kecamatan)", 'kecamatan' => 'l.kecamatan', 'jenis' => 'l.jenis', 'kepemilikan' => 'l.kepemilikan', 'komoditas' => "COALESCE(k.nama, 'Belum diisi')"],
         'produksi'  => ['komoditas' => 'k.nama', 'bulan' => "DATE_FORMAT(h.tanggal_panen, '%Y-%m')", 'desa' => "CONCAT(l.desa, ', ', l.kecamatan)", 'kecamatan' => 'l.kecamatan', 'petani' => "CONCAT(p.nama, ' (', p.desa, ')')"],
         'laba-rugi' => ['petani' => "CONCAT(p.nama, ' (', p.desa, ')')", 'kelompok' => "COALESCE(g.nama, 'Tidak tergabung')", 'lahan' => "CONCAT(l.nama, ', ', p.nama, ' (LHN-', LPAD(l.id, 5, '0'), ')')", 'komoditas' => "COALESCE(k.nama, 'Tidak untuk komoditas tertentu')", 'bulan' => "DATE_FORMAT(t.tanggal, '%Y-%m')", 'desa' => "CONCAT(l.desa, ', ', l.kecamatan)"],
-        'pemodalan' => ['sumber' => 's.nama', 'skema' => 'm.skema', 'status' => 'm.status', 'desa' => "CONCAT(p.desa, ', ', p.kecamatan)", 'petani' => "CONCAT(p.nama, ' (', p.desa, ')')"],
+        'pemodalan' => ['sumber' => "COALESCE(s.nama, 'Kas modal')", 'skema' => 'm.skema', 'status' => 'm.status', 'desa' => "CONCAT(p.desa, ', ', p.kecamatan)", 'petani' => "CONCAT(p.nama, ' (', p.desa, ')')"],
     ];
 
     private const SQL = [
@@ -70,7 +70,7 @@ class Laporan
                 SUM(CASE WHEN m.tanggal_cair IS NOT NULL THEN m.jumlah_cair ELSE 0 END) AS dicairkan, COALESCE(SUM(a.jumlah), 0) AS terbayar,
                 SUM(CASE WHEN m.skema = 'Pinjaman' AND m.status = 'Dicairkan' THEN m.kewajiban - COALESCE(a.jumlah, 0) ELSE 0 END) AS sisa,
                 SUM(m.status = 'Dicairkan' AND m.skema <> 'Hibah' AND m.jatuh_tempo < ?) AS lewat
-            FROM pemodalan m JOIN petani p ON p.id = m.petani_id JOIN sumber_modal s ON s.id = m.sumber_id
+            FROM pemodalan m JOIN petani p ON p.id = m.petani_id LEFT JOIN sumber_modal s ON s.id = m.sumber_id
             LEFT JOIN (SELECT pemodalan_id, SUM(jumlah) AS jumlah FROM angsuran GROUP BY pemodalan_id) a ON a.pemodalan_id = m.id
             WHERE m.tanggal_pengajuan BETWEEN ? AND ?",
     ];

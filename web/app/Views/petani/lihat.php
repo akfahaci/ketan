@@ -28,8 +28,8 @@
             <?php else: ?><div class="card-body text-secondary">Belum ada lahan.</div><?php endif ?>
         </div></div>
         <div class="col-12"><div class="card">
-            <div class="card-header"><h2 class="card-title">Pemodalan</h2><div class="card-actions"><a class="btn btn-sm" href="<?= site_url('pemodalan/tambah?petani_id=' . $p['id']) ?>"><?= ikon('plus') ?>Ajukan modal</a></div></div>
-            <?php if ($modal): ?><div class="list-group list-group-flush"><?php foreach ($modal as $m): ?><a class="list-group-item list-group-item-action d-flex justify-content-between gap-3" href="<?= site_url('pemodalan/' . $m['id']) ?>"><span><b><?= esc($m['tujuan']) ?></b><br><span class="text-secondary"><?= esc($m['sumber']) ?></span></span><span class="text-end"><b class="text-nowrap"><?= rupiah($m['jumlah_disetujui'] ?? $m['jumlah_diajukan']) ?></b><br><?= lencana(\App\Models\PemodalanModel::lewat($m) ? 'Lewat jatuh tempo' : $m['status']) ?></span></a><?php endforeach ?></div>
+            <div class="card-header"><h2 class="card-title">Pemodalan</h2><?php if (saya('peran') === 'petani' || ! \App\Models\PetaniModel::punyaAkun((int) $p['id'])): ?><div class="card-actions"><a class="btn btn-sm" href="<?= site_url('pemodalan/tambah?petani_id=' . $p['id']) ?>"><?= ikon('plus') ?>Ajukan modal</a></div><?php endif ?></div>
+            <?php if ($modal): ?><div class="list-group list-group-flush"><?php foreach ($modal as $m): ?><a class="list-group-item list-group-item-action d-flex justify-content-between gap-3" href="<?= site_url('pemodalan/' . $m['id']) ?>"><span><b><?= esc($m['tujuan']) ?></b><br><span class="text-secondary"><?= $m['skema'] ?>, <?= tanggal($m['tanggal_pengajuan']) ?></span></span><span class="text-end"><b class="text-nowrap"><?= rupiah($m['jumlah_disetujui'] ?? $m['jumlah_diajukan']) ?></b><br><?= lencana(\App\Models\PemodalanModel::lewat($m) ? 'Lewat jatuh tempo' : $m['status']) ?></span></a><?php endforeach ?></div>
             <?php else: ?><div class="card-body text-secondary">Belum ada pemodalan.</div><?php endif ?>
         </div></div>
         <div class="col-12"><div class="card">

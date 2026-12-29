@@ -24,7 +24,7 @@ class Contoh extends Seeder
         $wilayah = [['Sukamaju', 'Cempaka'], ['Karangsari', 'Cempaka'], ['Mekarjaya', 'Melati'], ['Sidorejo', 'Melati']];
         $kelompok = [];
         foreach (['Tani Makmur', 'Sri Rejeki', 'Karya Tani', 'Subur Jaya'] as $i => $n) {
-            $kelompok[] = $tamb('kelompok_tani', ['nama' => $n . ' (contoh)', 'ketua' => ['Darsono', 'Suryati', 'Wagimin', 'Rohman'][$i], 'desa' => $wilayah[$i][0], 'kecamatan' => $wilayah[$i][1]]);
+            $kelompok[] = $tamb('kelompok_tani', ['nama' => $n . ' (contoh)', 'ketua' => ['Darsono', 'Suryati', 'Wagimin', 'Rohman'][$i], 'desa' => $wilayah[$i][0], 'kecamatan' => $wilayah[$i][1], 'pagu' => 100_000_000]);
         }
 
         $nama = ['Sari Wulandari' => 'P', 'Darsono' => 'L', 'Suryati' => 'P', 'Wagimin' => 'L', 'Rohman Hadi' => 'L', 'Tuminah' => 'P', 'Bambang Setyo' => 'L', 'Karsih' => 'P', 'Joko Prasetyo' => 'L', 'Endang Lestari' => 'P', 'Slamet Riyadi' => 'L', 'Paijo' => 'L',
@@ -52,12 +52,11 @@ class Contoh extends Seeder
             }
             if ($n % 2 === 0) {
                 $skema  = ['Pinjaman', 'Pinjaman', 'Bagi hasil', 'Pinjaman', 'Hibah', 'Pinjaman'][$n / 2 % 6];
-                $sumber = ['Pinjaman' => ['KUR (bank penyalur)', 'Koperasi tani'][$n % 4 / 2], 'Bagi hasil' => 'Investor mitra', 'Hibah' => 'Bantuan pemerintah'][$skema];
                 $status = ['Dicairkan', 'Dicairkan', 'Dicairkan', 'Diajukan', 'Dicairkan', 'Dicairkan', 'Disetujui', 'Diajukan', 'Dicairkan', 'Ditolak', 'Diajukan', 'Dicairkan'][$n / 2];
                 $jumlah = mt_rand(4, 25) * 1_000_000;
                 $lama   = $status === 'Dicairkan' ? 60 + $n * 14 : mt_rand(2, 12);
                 $tenor  = [6, 12, 10][$n / 2 % 3];
-                $m = $tamb('pemodalan', ['petani_id' => $p, 'lahan_id' => $lahanPertama, 'sumber_id' => $id('sumber_modal', $sumber), 'skema' => $skema, 'tujuan' => $tujuan[$n / 2 % 5], 'jumlah_diajukan' => $jumlah, 'persen' => ['Pinjaman' => 6, 'Bagi hasil' => 25, 'Hibah' => 0][$skema], 'tenor_bulan' => $tenor, 'tanggal_pengajuan' => $hari($lama + 10), 'status' => $status]
+                $m = $tamb('pemodalan', ['petani_id' => $p, 'lahan_id' => $lahanPertama, 'skema' => $skema, 'tujuan' => $tujuan[$n / 2 % 5], 'jumlah_diajukan' => $jumlah, 'persen' => ['Pinjaman' => 6, 'Bagi hasil' => 25, 'Hibah' => 0][$skema], 'tenor_bulan' => $tenor, 'tanggal_pengajuan' => $hari($lama + 10), 'status' => $status]
                     + ($status === 'Diajukan' ? [] : ['tanggal_putusan' => $hari($lama + 5)])
                     + ($status === 'Ditolak' ? ['catatan_putusan' => 'Berkas kelompok belum lengkap.'] : [])
                     + (in_array($status, ['Disetujui', 'Dicairkan'], true) ? ['jumlah_disetujui' => $jumlah] : [])
@@ -115,12 +114,17 @@ class Contoh extends Seeder
                 }
             }
             if ($i % 4 === 0) {
-                $m = $tamb('pemodalan', $milik + ['musim_id' => $mt, 'sumber_id' => $id('sumber_modal', 'Koperasi tani'), 'skema' => 'Pinjaman', 'tujuan' => 'Olah tanah, Tanam, Perawatan', 'jumlah_diajukan' => 6_000_000, 'persen' => 6, 'tenor_bulan' => 6, 'tanggal_pengajuan' => $mulai]
+                $m = $tamb('pemodalan', $milik + ['musim_id' => $mt, 'skema' => 'Pinjaman', 'tujuan' => 'Olah tanah, Tanam, Perawatan', 'jumlah_diajukan' => 6_000_000, 'persen' => 6, 'tenor_bulan' => 6, 'tanggal_pengajuan' => $mulai]
                     + ($i % 8 ? ['status' => 'Diajukan'] : ['status' => 'Dicairkan', 'tanggal_putusan' => $mulai, 'jumlah_disetujui' => 6_000_000, 'jumlah_cair' => 1_800_000, 'tanggal_cair' => $mulai, 'jatuh_tempo' => tambahBulan($mulai, 6)]));
                 foreach ([2, 3, 4] as $t) {
                     $db->table('pemodalan_tahap')->insert(['pemodalan_id' => $m, 'tahap' => $t, 'jumlah' => $rencana[$t]] + ($i % 8 ? [] : ['disetujui' => $rencana[$t], 'tanggal_cair' => $t === 2 ? $mulai : null]));
                 }
             }
         }
+
+        // Kas modal: modal awal, lalu semua pencairan dan pembayaran di atas.
+        $tamb('kas_modal', ['tanggal' => $hari(500), 'jenis' => 'Modal masuk', 'jumlah' => 250_000_000, 'keterangan' => 'Modal awal']);
+        $db->query("INSERT INTO kas_modal (tanggal, jenis, jumlah, keterangan, pemodalan_id, created_at) SELECT tanggal_cair, 'Pencairan', jumlah_cair, IF(musim_id IS NULL, tujuan, 'Olah tanah'), id, created_at FROM pemodalan WHERE jumlah_cair > 0 ORDER BY tanggal_cair");
+        $db->query("INSERT INTO kas_modal (tanggal, jenis, jumlah, pemodalan_id, angsuran_id, created_at) SELECT tanggal, 'Pembayaran', jumlah, pemodalan_id, id, created_at FROM angsuran ORDER BY tanggal");
     }
 }

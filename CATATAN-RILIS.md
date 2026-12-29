@@ -1,5 +1,5 @@
-- Setiap tahap musim tanam sekarang punya rencana biaya dan biaya yang sudah terpakai. Saat mencatat biaya, tahapnya bisa dipilih.
-- Modal diajukan dari musim tanam menurut rencana biaya tahapnya. Bisa untuk beberapa tahap sekaligus atau satu per satu.
-- Modal dicairkan bertahap mengikuti pelaksanaan di lahan. Admin bisa mencairkan sekaligus sebagai kebijakan khusus, dengan alasan yang tercatat.
-- Jatuh tempo dihitung dari pencairan pertama, dan kewajiban pinjaman dari uang yang sudah cair.
-- Pemodalan dan biaya yang sudah ada tetap berlaku seperti sebelumnya.
+- Kas modal: semua pemodalan berasal dari satu kas. Modal masuk, pencairan, dan pembayaran tercatat, dan modal tidak bisa cair melebihi saldo.
+- Pagu kelompok tani: admin mengisi batas modal setiap kelompok, dan persetujuan tidak bisa melebihi sisanya. Pagu tersedia lagi seiring pinjaman dibayar.
+- Modal diajukan oleh petani dari akunnya. Petugas mengajukan hanya untuk petani yang belum punya akun.
+- Sesudah memperbarui: catat uang yang tersedia sebagai modal masuk di menu Kas modal, lalu isi pagu di menu Kelompok tani. Sebelum itu modal belum bisa dicairkan.
+- Pemodalan yang sudah ada tetap tersimpan beserta sumber modalnya.

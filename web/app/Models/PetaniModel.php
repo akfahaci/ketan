@@ -10,6 +10,12 @@ class PetaniModel extends ModelDasar
     protected $table         = 'petani';
     protected $allowedFields = ['nik', 'nama', 'jenis_kelamin', 'tanggal_lahir', 'no_hp', 'alamat', 'desa', 'kecamatan', 'kabupaten', 'kelompok_id', 'status', 'catatan'];
 
+    /** Petani yang punya akun mengirim pengajuan modalnya sendiri. */
+    public static function punyaAkun(int $id): bool
+    {
+        return db_connect()->table('pengguna')->where(['petani_id' => $id, 'aktif' => 1])->countAllResults() > 0;
+    }
+
     protected function initialize(): void
     {
         $this->aturan([

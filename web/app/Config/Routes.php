@@ -68,6 +68,7 @@ $routes->group('', ['filter' => 'masuk:admin,petugas'], static function ($routes
     $routes->get('biaya/(:num)/ubah', 'Biaya::formulir/$1');
     $routes->get('pemodalan/(:num)/ubah', 'Pemodalan::formulir/$1');
     $routes->post('pemodalan/(:num)/angsuran', 'Pemodalan::angsuran/$1');
+    $routes->get('kas', 'Kas::index');
     $routes->get('acuan/(:segment)', 'Acuan::index/$1');
     $routes->get('acuan/(:segment)/tambah', 'Acuan::formulir/$1');
     $routes->get('acuan/(:segment)/(:num)/ubah', 'Acuan::formulir/$1/$2');
@@ -76,6 +77,9 @@ $routes->group('', ['filter' => 'masuk:admin,petugas'], static function ($routes
 
 // Khusus admin: keputusan modal, penghapusan, dan pengguna.
 $routes->group('', ['filter' => 'masuk:admin'], static function ($routes) {
+    $routes->get('kas/tambah', 'Kas::formulir');
+    $routes->post('kas/simpan', 'Kas::simpan');
+    $routes->post('kas/(:num)/hapus', 'Kas::hapus/$1');
     $routes->post('pemodalan/(:num)/putusan', 'Pemodalan::putusan/$1');
     $routes->post('pemodalan/(:num)/cairkan', 'Pemodalan::cairkan/$1');
     $routes->post('pemodalan/(:num)/batal-sisa', 'Pemodalan::batalSisa/$1');

@@ -6,6 +6,7 @@ use App\Models\AcuanModel;
 use App\Models\LahanModel;
 use App\Models\MusimModel;
 use App\Models\PemodalanModel;
+use App\Models\PetaniModel;
 
 /** Musim tanam: pelaksanaan pertanian di satu lahan dari perencanaan sampai pascapanen. */
 class Musim extends BaseController
@@ -29,6 +30,7 @@ class Musim extends BaseController
 
         return view('musim/lihat', [
             'judul' => $m['komoditas'] . ', ' . $m['lahan'], 'm' => $m, 'isi' => $model->isi($m), 'rencana' => $model->rencana($id), 'diajukan' => $model->diajukan($id),
+            'bisaAjukan' => ! $m['tanggal_selesai'] && ($this->petani() || ! PetaniModel::punyaAkun((int) $m['petani_id'])),
             'modal' => model(PemodalanModel::class)->daftar(['musim_id' => $id])->findAll(),
         ]);
     }

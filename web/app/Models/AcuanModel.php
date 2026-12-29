@@ -13,7 +13,10 @@ class AcuanModel extends ModelDasar
                 'ketua'     => ['Ketua', 'permit_empty|max_length[100]'],
                 'desa'      => ['Desa', 'permit_empty|max_length[80]'],
                 'kecamatan' => ['Kecamatan', 'permit_empty|max_length[80]'],
+                'pagu'      => ['Pagu modal (Rp)', 'permit_empty|is_natural|less_than_equal_to[' . PemodalanModel::MAKS . ']'],
             ],
+            // Hanya admin yang mengatur pagu.
+            'admin' => ['pagu'],
         ],
         'komoditas' => [
             'tabel' => 'komoditas', 'judul' => 'Komoditas',

@@ -2,8 +2,9 @@
 
 namespace App\Controllers;
 
-use App\Models\AcuanModel;
+use App\Libraries\Pagu;
 use App\Models\AngsuranModel;
+use App\Models\KasModel;
 use App\Models\LahanModel;
 use App\Models\MusimModel;
 use App\Models\PemodalanModel;
@@ -15,7 +16,7 @@ class Pemodalan extends BaseController
 {
     public function index()
     {
-        $s     = $this->saring(['q', 'status', 'sumber_id']);
+        $s     = $this->saring(['q', 'status']);
         $model = model(PemodalanModel::class)->daftar($this->batasi($s));
         if ($this->request->getGet('ekspor')) {
             $this->catat('Mengekspor', 'pemodalan', null);
@@ -24,7 +25,7 @@ class Pemodalan extends BaseController
                 array_map(fn ($m) => [kode('MDL', $m['id']), $m['petani'], $m['sumber'], $m['skema'], $m['tujuan'], $m['tanggal_pengajuan'], $m['jumlah_diajukan'], $m['jumlah_disetujui'], $this->koma($m['persen']), $m['tenor_bulan'], $m['tanggal_cair'], $m['jatuh_tempo'], $m['status'], $m['terbayar'], $m['tanggal_cair'] ? PemodalanModel::sisa($m) : ''], $model->findAll()));
         }
 
-        return view('pemodalan/daftar', ['judul' => 'Pemodalan', 's' => $s, 'data' => $model->paginate(20), 'pager' => $model->pager, 'sumber' => AcuanModel::pilihan('sumber-modal')]);
+        return view('pemodalan/daftar', ['judul' => 'Pemodalan', 's' => $s, 'data' => $model->paginate(20), 'pager' => $model->pager]);
     }
 
     public function lihat(int $id)
@@ -61,16 +62,21 @@ class Pemodalan extends BaseController
             'judul'  => 'Ubah pengajuan modal', 'm' => $m,
             'petani' => $p ? [$p['id'] => $p['nama'] . ' (' . $p['desa'] . ')'] : [],
             'lahan'  => $l ? [$l['id'] => $l['nama'] . ' - ' . $l['petani']] : [],
-            'sumber' => AcuanModel::pilihan('sumber-modal'),
         ]);
     }
 
     private function pilihMusim()
     {
         $s     = $this->batasi($this->saring(['q', 'petani_id']));
-        $model = model(MusimModel::class)->daftar($s + ['berjalan' => 1]);
+        $model = model(MusimModel::class)->daftar($s + ['berjalan' => 1, 'tanpa_akun' => $this->petani() ? '' : 1]);
 
         return view('pemodalan/pilih', ['judul' => 'Ajukan modal', 's' => ['q' => $s['q']], 'data' => $model->paginate(12), 'pager' => $model->pager]);
+    }
+
+    /** Petugas hanya mengajukan atas nama petani yang belum punya akun. */
+    private function harusPetani(int $petaniId): bool
+    {
+        return ! $this->petani() && PetaniModel::punyaAkun($petaniId);
     }
 
     private function formulirMusim(array $m)
@@ -79,6 +85,9 @@ class Pemodalan extends BaseController
         $musim = $this->wajibAda($model->daftar([])->find($m['musim_id']));
         if (! $m['id'] && $musim['tanggal_selesai']) {
             return redirect()->to('musim/' . $musim['id'])->with('gagal', 'Musim ini sudah selesai, jadi modal tidak bisa diajukan lagi.');
+        }
+        if (! $m['id'] && $this->harusPetani((int) $musim['petani_id'])) {
+            return redirect()->to('musim/' . $musim['id'])->with('gagal', $musim['petani'] . ' punya akun KETAN, jadi pengajuan modalnya dikirim dari akun itu.');
         }
         $rencana = $model->rencana((int) $musim['id']);
         if (! array_sum($rencana)) {
@@ -98,7 +107,7 @@ class Pemodalan extends BaseController
 
         return view('pemodalan/musim', [
             'judul' => $m['id'] ? 'Ubah pengajuan modal' : 'Ajukan modal', 'm' => $m, 'musim' => $musim, 'rencana' => $rencana, 'diajukan' => $diajukan, 'sisa' => $sisa,
-            'isi'   => $m['id'] ? array_column(model(PemodalanModel::class)->tahap((int) $m['id']), 'jumlah', 'tahap') : $sisa, 'sumber' => AcuanModel::pilihan('sumber-modal'),
+            'isi'   => $m['id'] ? array_column(model(PemodalanModel::class)->tahap((int) $m['id']), 'jumlah', 'tahap') : $sisa,
         ]);
     }
 
@@ -145,7 +154,7 @@ class Pemodalan extends BaseController
                 return $this->basi($id);
             }
         }
-        $data = $this->ambil(['petani_id', 'lahan_id', 'sumber_id', 'skema', 'tujuan', 'tanggal_pengajuan'], ['jumlah_diajukan', 'persen', 'tenor_bulan']);
+        $data = $this->ambil(['petani_id', 'lahan_id', 'skema', 'tujuan', 'tanggal_pengajuan'], ['jumlah_diajukan', 'persen', 'tenor_bulan']);
         if ($this->petani()) {
             // Syarat bunga atau bagi hasil diisi petugas saat memeriksa pengajuan.
             $data = ['petani_id' => saya('petani_id') ?: null, 'persen' => 0, 'tanggal_pengajuan' => date('Y-m-d')] + $data;
@@ -172,17 +181,17 @@ class Pemodalan extends BaseController
         // Dikunci supaya dua pengajuan bersamaan tidak melampaui rencana biaya.
         $db->query('SELECT id FROM musim WHERE id = ? FOR UPDATE', [$musimId]);
         $m = model(MusimModel::class)->daftar([])->find($musimId);
-        if (! $m || ! $this->milikSaya((int) $m['petani_id']) || (! $id && $m['tanggal_selesai'])) {
+        if (! $m || ! $this->milikSaya((int) $m['petani_id']) || (! $id && ($m['tanggal_selesai'] || $this->harusPetani((int) $m['petani_id'])))) {
             $db->transRollback();
 
-            return redirect()->to('pemodalan/tambah')->with('gagal', 'Pilih musim tanam yang sedang berjalan.');
+            return redirect()->to('pemodalan/tambah')->with('gagal', 'Pilih musim tanam yang sedang berjalan. Petani yang punya akun mengajukan dari akunnya sendiri.');
         }
         [$tahap, $salah] = $this->tahapKiriman($musimId, $id);
         $nama            = array_intersect_key(MusimModel::TAHAP, $tahap);
         $data            = [
             'musim_id' => $musimId, 'petani_id' => $m['petani_id'], 'lahan_id' => $m['lahan_id'], 'jumlah_diajukan' => array_sum($tahap) ?: 1,
             'tujuan'   => mb_substr((count($nama) === count(MusimModel::TAHAP) ? 'Semua tahap' : implode(', ', $nama)) . ' untuk ' . mb_strtolower($m['komoditas']) . ' di ' . $m['lahan'], 0, 200),
-        ] + $data;
+        ] + ($id ? [] : ['pengaju_id' => saya('id')]) + $data;
         $baru = $salah ? null : $this->rekam($model, $data, $id, 'pemodalan', $data['tujuan']);
         if (! $baru) {
             $db->transRollback();
@@ -237,6 +246,9 @@ class Pemodalan extends BaseController
             if ($m['skema'] === 'Hibah' && isset($data['persen'])) {
                 $data['persen'] = 0;
             }
+            if ($setuju && ($masalah = Pagu::masalah((int) $m['petani_id'], (int) $data['jumlah_disetujui']))) {
+                return $masalah;
+            }
             foreach ($setuju ? $tahap : [] as $t => $b) {
                 db_connect()->table('pemodalan_tahap')->where(['pemodalan_id' => $id, 'tahap' => $t])->update(['disetujui' => $b['disetujui']]);
             }
@@ -252,14 +264,16 @@ class Pemodalan extends BaseController
             return $this->salah(['tanggal_cair' => 'Tanggal cair wajib diisi.']);
         }
 
+        if (! service('validation')->check($tgl, 'valid_date[Y-m-d]|tidakMasaDepan')) {
+            return $this->salah(['tanggal_cair' => 'Isi tanggal yang benar, paling lambat hari ini.']);
+        }
         if (model(PemodalanModel::class)->tahap($id)) {
             return $this->cairkanTahap($id, $tgl);
         }
 
-        return $this->pindah($id, ['Disetujui'], static fn (array $m) => [
+        return $this->pindah($id, ['Disetujui'], static fn (array $m) => KasModel::cairkan($id, (int) $m['jumlah_disetujui'], $tgl, $m['tujuan']) ?? [
             'status' => 'Dicairkan', 'jumlah_cair' => $m['jumlah_disetujui'], 'tanggal_cair' => $tgl,
-            // Tanggal yang salah bentuk ditolak validasi model sebelum tersimpan.
-            'jatuh_tempo' => preg_match('/^\d{4}-\d\d-\d\d$/', $tgl) && strtotime($tgl) ? tambahBulan($tgl, (int) $m['tenor_bulan']) : null,
+            'jatuh_tempo' => tambahBulan($tgl, (int) $m['tenor_bulan']),
         ], 'Mencairkan', 'Pencairan tercatat.');
     }
 
@@ -268,9 +282,6 @@ class Pemodalan extends BaseController
     {
         $sekaligus = $this->request->getPost('cara_cair') === 'sekaligus';
         $alasan    = $this->ambil(['alasan_sekaligus'])['alasan_sekaligus'];
-        if (! service('validation')->check($tgl, 'valid_date[Y-m-d]|tidakMasaDepan')) {
-            return $this->salah(['tanggal_cair' => 'Isi tanggal yang benar, paling lambat hari ini.']);
-        }
         if ($sekaligus && ! $alasan) {
             return $this->salah(['alasan_sekaligus' => 'Tulis alasan kebijakan khusus ini.']);
         }
@@ -286,10 +297,14 @@ class Pemodalan extends BaseController
             if (! $belum || (! $sekaligus && ((string) $t !== $this->request->getPost('cara_cair') || ! PemodalanModel::sudahWaktunya($t, model(MusimModel::class)->daftar([])->find($m['musim_id']))))) {
                 return null;
             }
-            $cair = $sekaligus ? $belum : [$t => $belum[$t]];
+            $cair   = $sekaligus ? $belum : [$t => $belum[$t]];
+            $jumlah = array_sum(array_column($cair, 'disetujui'));
+            if ($masalah = KasModel::cairkan($id, $jumlah, $tgl, implode(', ', array_intersect_key(MusimModel::TAHAP, $cair)))) {
+                return $masalah;
+            }
             db_connect()->table('pemodalan_tahap')->where('pemodalan_id', $id)->whereIn('tahap', array_keys($cair))->update(['tanggal_cair' => $tgl]);
 
-            return ['status' => 'Dicairkan', 'jumlah_cair' => (int) $m['jumlah_cair'] + array_sum(array_column($cair, 'disetujui'))]
+            return ['status' => 'Dicairkan', 'jumlah_cair' => (int) $m['jumlah_cair'] + $jumlah]
                 + ($m['tanggal_cair'] ? [] : ['tanggal_cair' => $tgl, 'jatuh_tempo' => tambahBulan($tgl, (int) $m['tenor_bulan'])])
                 + ($sekaligus ? ['alasan_sekaligus' => $alasan] : []);
         }, $sekaligus ? 'Mencairkan sekaligus' : 'Mencairkan', 'Pencairan tercatat.');
@@ -338,11 +353,13 @@ class Pemodalan extends BaseController
 
             return $this->salah(['tanggal' => 'Tanggal bayar tidak boleh sebelum tanggal cair.']);
         }
-        if (! $this->rekam($bayar, $data, 0, 'angsuran', kode('MDL', $id) . ', ' . rupiah($data['jumlah']))) {
+        $bayarId = $this->rekam($bayar, $data, 0, 'angsuran', kode('MDL', $id) . ', ' . rupiah($data['jumlah']));
+        if (! $bayarId) {
             $db->transRollback();
 
             return $this->salah($bayar->errors());
         }
+        KasModel::bukukan('Pembayaran', (int) $data['jumlah'], $data['tanggal'], ['pemodalan_id' => $id, 'angsuran_id' => $bayarId, 'keterangan' => $data['catatan']]);
         $lunas = $sisa !== null && (int) $data['jumlah'] === $sisa && ! PemodalanModel::belumCair(model(PemodalanModel::class)->tahap($id));
         if ($lunas) {
             model(PemodalanModel::class)->update($id, ['status' => 'Lunas']);
@@ -388,7 +405,7 @@ class Pemodalan extends BaseController
         return $this->wajibAda(model(PemodalanModel::class)->daftar([])->find($id));
     }
 
-    /** Memindahkan status bila status sekarang masih sesuai. */
+    /** Memindahkan status bila status sekarang masih sesuai. $data mengembalikan isian baru, atau alasan penolakan sebagai teks. */
     private function pindah(int $id, array $dari, callable $data, string $aksi, string $pesan): RedirectResponse
     {
         $db = db_connect();
@@ -399,6 +416,11 @@ class Pemodalan extends BaseController
             $db->transRollback();
 
             return $this->basi($id);
+        }
+        if (is_string($baru)) {
+            $db->transRollback();
+
+            return redirect()->back()->withInput()->with('gagal', $baru);
         }
         $model = model(PemodalanModel::class);
         if (! $model->update($id, $baru)) {

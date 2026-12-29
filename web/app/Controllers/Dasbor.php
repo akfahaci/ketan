@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Models\KasModel;
 use App\Models\MusimModel;
 use App\Models\PemodalanModel;
 use CodeIgniter\Database\BaseBuilder;
@@ -11,7 +12,7 @@ class Dasbor extends BaseController
     public function index()
     {
         // Berkas versi baru yang disalin tanpa menu Pembaruan belum memutakhirkan basis datanya.
-        if (! db_connect()->tableExists('musim_rencana')) {
+        if (! db_connect()->tableExists('kas_modal')) {
             service('migrations')->setNamespace('App')->latest();
         }
         $tahun = (int) $this->saring(['tahun'])['tahun'];
@@ -44,7 +45,7 @@ class Dasbor extends BaseController
             'petani'    => $t('petani', 'id')->where('status', 'Aktif')->countAllResults(),
             'lahan'     => $t('lahan')->select('COUNT(*) AS n, COALESCE(SUM(luas_ha), 0) AS luas')->get()->getRowArray(),
             'panen'     => $tahunan($t('panen'))->select('COALESCE(SUM(jumlah_kg), 0) AS kg, COALESCE(SUM(nilai), 0) AS nilai')->get()->getRowArray(),
-            'sisa'      => $sisa, 'bulanan' => array_values($bulanan),
+            'saldo'     => $milik === null ? KasModel::saldo() : null, 'sisa' => $sisa, 'bulanan' => array_values($bulanan),
             'komoditas' => $tahunan($t('panen'))->select('k.nama, SUM(jumlah_kg) AS kg, SUM(luas_panen_ha) AS luas, SUM(nilai) AS nilai')->join('komoditas k', 'k.id = panen.komoditas_id')->groupBy('k.id, k.nama')->orderBy('kg', 'DESC')->get()->getResultArray(),
             'menunggu'  => $modal('Diajukan'), 'lewat' => $modal('Lewat jatuh tempo'),
         ]);

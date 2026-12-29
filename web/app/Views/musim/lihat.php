@@ -13,7 +13,7 @@ $this->setData(['kembali' => ['musim', 'Musim tanam']]);
 <?= $this->extend('kerangka') ?>
 <?= $this->section('aksi') ?>
 <?php if ($staf): ?><a class="btn" href="<?= site_url("musim/{$m['id']}/ubah") ?>"><?= ikon('edit') ?>Ubah rencana</a><?php endif ?>
-<?php if (! $selesai): ?><a class="btn btn-primary" href="<?= site_url('pemodalan/tambah?musim_id=' . $m['id']) ?>"><?= ikon('coin') ?>Ajukan modal</a><?php endif ?>
+<?php if ($bisaAjukan): ?><a class="btn btn-primary" href="<?= site_url('pemodalan/tambah?musim_id=' . $m['id']) ?>"><?= ikon('coin') ?>Ajukan modal</a><?php endif ?>
 <?= $this->endSection() ?>
 <?= $this->section('isi') ?>
 <div class="row row-cards">
@@ -48,8 +48,8 @@ $this->setData(['kembali' => ['musim', 'Musim tanam']]);
             <tr><td><b><?= $laba < 0 ? 'Rugi' : 'Laba' ?></b></td><td class="text-end">-</td><td class="text-end<?= $laba < 0 ? ' text-danger' : '' ?>"><b><?= rupiah(abs($laba)) ?></b></td></tr><?php endif ?>
         </tbody></table></div></div>
         <div class="card mt-3"><div class="card-header"><h2 class="card-title">Pemodalan</h2></div>
-            <?php if ($modal): ?><div class="list-group list-group-flush"><?php foreach ($modal as $x): ?><a class="list-group-item list-group-item-action d-flex justify-content-between gap-3" href="<?= site_url('pemodalan/' . $x['id']) ?>"><span><b><?= rupiah($x['jumlah_disetujui'] ?? $x['jumlah_diajukan']) ?></b><br><span class="text-secondary"><?= esc($x['sumber']) ?>, <?= tanggal($x['tanggal_pengajuan']) ?></span></span><span><?= lencana($x['status']) ?></span></a><?php endforeach ?></div>
-            <?php else: ?><div class="card-body text-secondary">Belum ada pengajuan modal untuk musim ini.</div><?php endif ?>
+            <?php if ($modal): ?><div class="list-group list-group-flush"><?php foreach ($modal as $x): ?><a class="list-group-item list-group-item-action d-flex justify-content-between gap-3" href="<?= site_url('pemodalan/' . $x['id']) ?>"><span><b><?= rupiah($x['jumlah_disetujui'] ?? $x['jumlah_diajukan']) ?></b><br><span class="text-secondary"><?= $x['skema'] ?>, <?= tanggal($x['tanggal_pengajuan']) ?></span></span><span><?= lencana($x['status']) ?></span></a><?php endforeach ?></div>
+            <?php else: ?><div class="card-body text-secondary">Belum ada pengajuan modal untuk musim ini.<?= ! $selesai && ! $bisaAjukan ? ' Petani ini punya akun, jadi pengajuannya dikirim dari akun itu.' : '' ?></div><?php endif ?>
         </div>
     </div>
 </div>

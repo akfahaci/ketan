@@ -53,10 +53,11 @@ Jalankan `composer install` di folder `web`, lalu salin `lokal/env-lokal.txt` me
 | | Petani | Petugas | Admin |
 | --- | --- | --- | --- |
 | Melihat data | miliknya sendiri | semua | semua |
-| Mencatat panen, biaya, dan kegiatan, mengajukan modal | miliknya sendiri | semua | semua |
+| Mencatat panen, biaya, dan kegiatan | miliknya sendiri | semua | semua |
+| Mengajukan modal | miliknya sendiri | petani tanpa akun | petani tanpa akun |
 | Menambah dan mengubah petani, lahan, data acuan | | ya | ya |
 | Mencatat pembayaran modal | | ya | ya |
-| Memutuskan dan mencairkan modal, menghapus, mengatur pengguna | | | ya |
+| Memutuskan dan mencairkan modal, mengisi kas dan pagu, menghapus, mengatur pengguna | | | ya |
 | Peta lahan | miliknya sendiri | semua | semua |
 | Laporan laba rugi | miliknya sendiri | semua | semua |
 | Laporan lain | | ya | ya |
@@ -91,7 +92,22 @@ Sebagai admin, buka halaman seorang petani, lalu pilih **Buat akun**. Isi email 
 - Tombol PDF memuat paling banyak 25 kegiatan sesuai saringan, masing-masing dengan empat foto pertama.
 - Di aplikasi Android, memilih foto butuh aplikasi versi 1.1.
 
+## Kas modal
+
+- Semua pemodalan berasal dari satu kas, di menu **Permodalan > Kas modal**. Admin mencatat modal masuk dan modal yang ditarik kembali; petugas bisa melihatnya.
+- Pencairan mengurangi saldo dan pembayaran petani menambahnya, keduanya tercatat sendiri. Modal tidak bisa dicairkan melebihi saldo.
+- Pencairan dan pembayaran sebelum versi 1.8.0 tidak dibukukan ulang. Catat uang yang tersedia sekarang sebagai modal masuk.
+- Nama sumber modal di pemodalan lama tetap tersimpan dan tampil.
+
+## Pagu kelompok tani
+
+- Admin mengisi pagu di menu **Kelompok tani**. Pagu dipakai bersama oleh anggota kelompok, dan persetujuan modal tidak bisa melebihi sisanya. Kelompok yang pagunya belum diisi tidak bisa disetujui modalnya.
+- Yang terpakai adalah modal disetujui yang belum selesai, termasuk pemodalan lama. Pagu tersedia lagi sebesar pokok pinjaman yang dibayar. Bagi hasil dan hibah mengembalikan pagu setelah ditandai selesai.
+- Petani tanpa kelompok tidak dibatasi pagu.
+
 ## Pengajuan dan pencairan modal
+
+- Petani mengajukan dari akunnya sendiri. Petugas dan admin hanya bisa mengajukan untuk petani yang belum punya akun, dan tercatat atas nama petani.
 
 - Modal diajukan dari musim tanam yang berjalan, per tahap, paling banyak sebesar rencana biaya tahap itu dikurangi yang sudah diajukan.
 - Admin memutuskan jumlah yang disetujui untuk setiap tahap.

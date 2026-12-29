@@ -68,6 +68,9 @@ class MusimModel extends ModelDasar
         if ($s['berjalan'] ?? '') {
             $this->where('musim.tanggal_selesai IS NULL', null, false);
         }
+        if ($s['tanpa_akun'] ?? '') {
+            $this->where('NOT EXISTS (SELECT 1 FROM pengguna u WHERE u.petani_id = musim.petani_id AND u.aktif = 1)', null, false);
+        }
         foreach (['komoditas_id', 'petani_id', 'lahan_id'] as $k) {
             if ($s[$k] ?? '') {
                 $this->where('musim.' . $k, $s[$k]);

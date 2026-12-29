@@ -33,7 +33,7 @@ $this->setData(['kembali' => ['pemodalan', 'Pemodalan']]);
             <dt>Sumber modal</dt><dd><?= esc($m['sumber']) ?></dd>
             <dt>Skema</dt><dd><?= $m['skema'] ?><?= $m['skema'] === 'Pinjaman' ? ', jasa ' . desimal($m['persen']) . '%' : ($m['skema'] === 'Bagi hasil' ? ', bagian pemodal ' . desimal($m['persen']) . '%' : '') ?></dd>
             <dt>Jangka waktu</dt><dd><?= $m['tenor_bulan'] ?> bulan</dd>
-            <dt>Diajukan</dt><dd><?= rupiah($m['jumlah_diajukan']) ?><br><span class="text-secondary"><?= tanggal($m['tanggal_pengajuan']) ?></span></dd>
+            <dt>Diajukan</dt><dd><?= rupiah($m['jumlah_diajukan']) ?><br><span class="text-secondary"><?= tanggal($m['tanggal_pengajuan']) ?><?= $m['pengaju'] ? ($m['peran_pengaju'] === 'petani' ? ', oleh petani' : ', oleh ' . esc($m['pengaju']) . ' atas nama petani') : '' ?></span></dd>
             <?php if ($m['jumlah_disetujui']): ?><dt>Disetujui</dt><dd><?= rupiah($m['jumlah_disetujui']) ?><br><span class="text-secondary"><?= tanggal($m['tanggal_putusan']) ?></span></dd><?php endif ?>
             <?php if ($m['catatan_putusan']): ?><dt>Catatan putusan</dt><dd><?= esc($m['catatan_putusan']) ?></dd><?php endif ?>
             <?php if ($m['tanggal_cair']): ?><dt>Sudah cair</dt><dd><?= rupiah($m['jumlah_cair']) ?><br><span class="text-secondary"><?= $tahap ? 'Mulai ' : '' ?><?= tanggal($m['tanggal_cair']) ?></span></dd><?php if ($m['alasan_sekaligus']): ?><dt>Cair sekaligus</dt><dd><?= esc($m['alasan_sekaligus']) ?></dd><?php endif ?><?php if ($m['skema'] !== 'Hibah'): ?><dt>Jatuh tempo</dt><dd><?= tanggal($m['jatuh_tempo']) ?></dd><?php endif ?><?php endif ?>
@@ -45,7 +45,7 @@ $this->setData(['kembali' => ['pemodalan', 'Pemodalan']]);
         <?php if ($admin): ?>
         <div class="col-12"><form class="card" method="post" action="<?= site_url("{$url}/putusan") ?>">
             <div class="card-header"><h2 class="card-title">Putusan</h2></div>
-            <div class="card-body"><?= csrf_field() ?><div class="row g-3">
+            <div class="card-body"><?= csrf_field() ?><?= view('pemodalan/pagu', ['petani' => $m['petani_id']]) ?><div class="row g-3">
                 <?php if ($tahap): ?><div class="col-12">Jumlah yang disetujui di setiap tahap. Kosongkan tahap yang tidak disetujui.</div><?php endif ?>
                 <?php foreach ($tahap as $i => $j): ?><?= isian("setuju_{$i}", \App\Models\MusimModel::TAHAP[$i] . ' (Rp)', untukIsian($j['jumlah'], 0), ['angka' => 'rp']) ?><?php endforeach ?>
                 <?php if (! $tahap): ?><?= isian('jumlah_disetujui', 'Jumlah disetujui (Rp)', untukIsian($m['jumlah_diajukan'], 0), ['kolom' => 'col-12', 'angka' => 'rp']) ?><?php endif ?>
@@ -59,7 +59,7 @@ $this->setData(['kembali' => ['pemodalan', 'Pemodalan']]);
     <?php elseif ($m['status'] === 'Disetujui' && ! $tahap): ?>
         <?php if ($admin): ?><div class="col-12"><form class="card" method="post" action="<?= site_url("{$url}/cairkan") ?>">
             <div class="card-header"><h2 class="card-title">Catat pencairan</h2></div>
-            <div class="card-body"><?= csrf_field() ?><p class="text-secondary">Isi setelah uang benar-benar diterima petani. Jatuh tempo dihitung dari tanggal ini.</p><div class="row g-3"><?= isian('tanggal_cair', 'Tanggal cair', $kini, ['tipe' => 'date', 'wajib' => true, 'atribut' => "max=\"{$kini}\""]) ?></div></div>
+            <div class="card-body"><?= csrf_field() ?><p class="text-secondary">Isi setelah uang benar-benar diterima petani. Jatuh tempo dihitung dari tanggal ini. Saldo kas modal <?= rupiah(\App\Models\KasModel::saldo()) ?>.</p><div class="row g-3"><?= isian('tanggal_cair', 'Tanggal cair', $kini, ['tipe' => 'date', 'wajib' => true, 'atribut' => "max=\"{$kini}\""]) ?></div></div>
             <div class="card-footer text-end"><button class="btn btn-primary" type="submit">Catat pencairan</button></div>
         </form></div>
         <?php else: ?><div class="col-12"><div class="card"><div class="card-body text-secondary">Sudah disetujui dan menunggu pencairan.</div></div></div><?php endif ?>
