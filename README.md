@@ -1,6 +1,6 @@
 # KETAN, Sistem Informasi Ketahanan Pangan
 
-Tahap pertama: data petani, lahan, hasil panen, dan pemodalan. Web dan Android memakai satu server dan satu basis data.
+Data petani, lahan, hasil panen, biaya, pemodalan, dan dokumentasi kegiatan. Web dan Android memakai satu server dan satu basis data.
 
 | Folder | Isi |
 | --- | --- |
@@ -43,17 +43,27 @@ Jalankan `composer install` di folder `web`, lalu salin `lokal/env-lokal.txt` me
 | | Petani | Petugas | Admin |
 | --- | --- | --- | --- |
 | Melihat data | miliknya sendiri | semua | semua |
-| Mencatat panen, mengajukan modal | miliknya sendiri | semua | semua |
+| Mencatat panen, biaya, dan kegiatan, mengajukan modal | miliknya sendiri | semua | semua |
 | Menambah dan mengubah petani, lahan, data acuan | | ya | ya |
 | Mencatat pembayaran modal | | ya | ya |
 | Memutuskan dan mencairkan modal, menghapus, mengatur pengguna | | | ya |
 | Peta lahan | miliknya sendiri | semua | semua |
-| Laporan dan unduhan PDF/Excel | | ya | ya |
+| Laporan laba rugi | miliknya sendiri | semua | semua |
+| Laporan lain | | ya | ya |
 
 ## Peta dan laporan
 
 - **Peta lahan** hanya menampilkan lahan yang punya titik. Isi titiknya di Ubah lahan, dengan mengetuk peta atau tombol Pakai lokasi HP saya. Gambar peta diambil dari OpenStreetMap, jadi perlu internet.
 - **Laporan** tersedia untuk petani, lahan, produksi, dan pemodalan. Isi `ketan.instansi` di `.env` agar nama instansi muncul di kop PDF.
+
+- **Laba rugi** adalah nilai panen dikurangi biaya yang dicatat di menu Biaya usaha tani. Panen tanpa harga jual belum dihitung. Modal, angsuran, dan jasa pinjaman tidak termasuk. Buka untuk satu petani dari halaman petaninya, atau untuk satu kelompok dari menu Kelompok tani.
+
+## Dokumentasi kegiatan
+
+- Setiap kegiatan milik satu petani atau satu kelompok tani, dengan paling banyak 12 foto. Anggota melihat kegiatannya sendiri dan kegiatan kelompoknya.
+- Foto dikecilkan di HP atau komputer sebelum dikirim, lalu disimpan di `writable/uploads/kegiatan`.
+- Tombol PDF memuat paling banyak 25 kegiatan sesuai saringan, masing-masing dengan empat foto pertama.
+- Di aplikasi Android, memilih foto butuh aplikasi versi 1.1.
 
 ## Cara hitung modal
 
@@ -77,7 +87,7 @@ Buat basis data kosong bernama `ketan_uji` sesuai `web/phpunit.dist.xml`, lalu `
 
 ## Merawat
 
-- Cadangkan basis data setiap hari dari panel hosting. NIK dan nomor HP adalah data pribadi, jadi simpan cadangannya di tempat aman.
+- Cadangkan basis data setiap hari dari panel hosting. NIK dan nomor HP adalah data pribadi, jadi simpan cadangannya di tempat aman. Cadangkan juga folder `writable/uploads`, karena foto kegiatan tidak ikut di basis data.
 - Pembaruan aplikasi: buka menu **Sistem > Pembaruan aplikasi** sebagai admin. Berkas `.env` dan folder `writable` tidak diubah. Versi sebelumnya disimpan di `writable/pembaruan/cadangan`.
 - Bila tidak bisa lewat menu, ekstrak paket rilis menimpa folder lama, lalu buka `/pembaruan/selesai` sebagai admin.
 

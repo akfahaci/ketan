@@ -1,6 +1,7 @@
 <?php
 
 use App\Filters\MasukFilter;
+use App\Libraries\Foto;
 use App\Libraries\Laporan;
 use App\Models\PenggunaModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
@@ -78,7 +79,7 @@ final class AlurTest extends CIUnitTestCase
 
     public function testHarusMasuk(): void
     {
-        foreach (['/', 'petani', 'lahan', 'panen', 'pemodalan', 'pengguna', 'petani/cari'] as $u) {
+        foreach (['/', 'petani', 'lahan', 'panen', 'pemodalan', 'biaya', 'kegiatan', 'laporan/laba-rugi', 'pengguna', 'petani/cari'] as $u) {
             $this->withSession([])->get($u)->assertRedirectTo('masuk');
         }
     }
@@ -250,6 +251,94 @@ final class AlurTest extends CIUnitTestCase
         $this->assertEquals(['pengajuan' => 4, 'diajukan' => 4_000_000, 'dicairkan' => 3_000_000, 'terbayar' => 260_000, 'sisa' => 800_000, 'lewat' => 2], $m);
     }
 
+    public function testLabaRugi(): void
+    {
+        $g = $this->isi('kelompok_tani', ['nama' => 'Makmur']);
+        $this->db->table('petani')->where('id', $this->petaniA)->update(['kelompok_id' => $g]);
+        $d = ['lahan_id' => $this->lahanA, 'komoditas_id' => 1, 'tanggal' => '2026-03-01', 'jenis' => 'Pupuk', 'jumlah' => '1.500.000'];
+        foreach ([['jumlah' => '0'], ['jumlah' => 'banyak'], ['jenis' => 'Rokok'], ['tanggal' => date('Y-m-d', strtotime('+2 days'))]] as $ubah) {
+            $this->kirim('petugas', 'biaya/simpan', $ubah + $d)->assertSessionHas('salah');
+        }
+        $this->kirim('petani', 'biaya/simpan', ['lahan_id' => $this->lahanB] + $d)->assertSessionHas('salah');
+        $this->assertSame(0, $this->db->table('biaya')->countAllResults());
+        $this->kirim('petani', 'biaya/simpan', $d);
+        $this->kirim('petugas', 'biaya/simpan', ['jenis' => 'Benih', 'jumlah' => '500000', 'komoditas_id' => ''] + $d);
+        $this->kirim('petugas', 'biaya/simpan', ['lahan_id' => $this->lahanB, 'jumlah' => '900.000'] + $d);
+        $this->kirim('petugas', 'biaya/simpan', ['tanggal' => '2025-12-31'] + $d);
+        $this->seeInDatabase('biaya', ['petani_id' => $this->petaniA, 'jumlah' => 1500000]);
+        foreach ([[$this->lahanA, $this->petaniA, 1000, 6000], [$this->lahanB, $this->petaniB, 100, 5000], [$this->lahanB, $this->petaniB, 100, null]] as [$l, $p, $kg, $harga]) {
+            $this->isi('panen', ['lahan_id' => $l, 'petani_id' => $p, 'komoditas_id' => 1, 'tanggal_panen' => '2026-06-01', 'luas_panen_ha' => 0.5, 'jumlah_kg' => $kg, 'harga_per_kg' => $harga]);
+        }
+
+        $r = Laporan::susun('laba-rugi', 'petani', '2026-01-01', '2026-12-31');
+        $this->assertEqualsWithDelta(['pendapatan' => 6_500_000, 'biaya' => 2_900_000, 'laba' => 3_600_000, 'rasio' => 6.5 / 2.9], $r['total'], 0.0001);
+        $this->assertEquals(['Ani (D)' => 4_000_000, 'Budi (D)' => -400_000], array_column($r['baris'], 'laba', 'label'));
+        $this->assertEquals(['Makmur' => 4_000_000, 'Tidak tergabung' => -400_000], array_column(Laporan::susun('laba-rugi', 'kelompok', '2026-01-01', '2026-12-31')['baris'], 'laba', 'label'));
+        $this->assertEquals(4_000_000, Laporan::susun('laba-rugi', 'lahan', '2026-01-01', '2026-12-31', ['kelompok_id' => $g])['total']['laba']);
+        $this->assertEquals(['pendapatan' => ['Padi' => 500_000], 'biaya' => ['Pupuk' => 900_000], 'tanpaHarga' => 1], Laporan::rincianLaba('2026-01-01', '2026-12-31', ['petani_id' => $this->petaniB]));
+
+        foreach (["petani/{$this->petaniB}" => 'petani_id=' . $this->petaniB, 'acuan/kelompok' => 'kelompok_id=' . $g] as $u => $saringan) {
+            $this->assertMatchesRegularExpression('/laba-rugi\?grup=[a-z]+(&|&amp;|&#x26;)' . preg_quote($saringan, '/') . '"/', html_entity_decode($this->buka('petugas', $u)->getBody()));
+        }
+
+        // Akun petani hanya melihat angkanya sendiri, walau meminta milik orang lain.
+        $isi = $this->buka('petani', "laporan/laba-rugi?grup=petani&dari=2026-01-01&sampai=2026-12-31&petani_id={$this->petaniB}");
+        $isi->assertSee('Rp4.000.000');
+        $isi->assertDontSee('900.000');
+        $this->buka('petugas', "laporan/laba-rugi?dari=2026-01-01&sampai=2026-12-31&petani_id={$this->petaniB}")->assertSee('-Rp400.000');
+    }
+
+    public function testKegiatan(): void
+    {
+        $g = $this->isi('kelompok_tani', ['nama' => 'Makmur']);
+        $h = $this->isi('kelompok_tani', ['nama' => 'Jaya']);
+        $this->db->table('petani')->where('id', $this->petaniA)->update(['kelompok_id' => $g]);
+        $d = ['judul' => 'Tanam', 'jenis' => 'Tanam', 'tanggal' => '2026-03-01'];
+        $this->kirim('petugas', 'kegiatan/simpan', $d)->assertSessionHas('salah');
+        $this->kirim('petugas', 'kegiatan/simpan', ['petani_id' => $this->petaniA, 'kelompok_id' => $g] + $d)->assertSessionHas('salah');
+        $this->kirim('petugas', 'kegiatan/simpan', ['petani_id' => $this->petaniA, 'lahan_id' => $this->lahanB] + $d)->assertSessionHas('salah');
+        $this->assertSame(0, $this->db->table('kegiatan')->countAllResults());
+        $this->kirim('petani', 'kegiatan/simpan', ['petani_id' => $this->petaniB, 'judul' => 'Punya Ani'] + $d);
+        $this->seeInDatabase('kegiatan', ['petani_id' => $this->petaniA, 'judul' => 'Punya Ani']);
+        $this->kirim('petugas', 'kegiatan/simpan', ['petani_id' => $this->petaniB, 'judul' => 'Punya Budi'] + $d);
+        $this->kirim('petugas', 'kegiatan/simpan', ['kelompok_id' => $g, 'judul' => 'Rapat Makmur'] + $d);
+        $this->kirim('petugas', 'kegiatan/simpan', ['kelompok_id' => $h, 'judul' => 'Rapat Jaya'] + $d);
+
+        foreach ([['petani', 'kegiatan'], ['petugas', "kegiatan?kelompok_id={$g}"]] as [$peran, $u]) {
+            $isi = $this->buka($peran, $u);
+            $isi->assertSee('Punya Ani');
+            $isi->assertSee('Rapat Makmur');
+            $isi->assertDontSee('Punya Budi');
+            $isi->assertDontSee('Rapat Jaya');
+        }
+
+        $budi  = (int) $this->db->table('kegiatan')->where('judul', 'Punya Budi')->get()->getRow('id');
+        $jpg   = WRITEPATH . 'cache/uji.jpg';
+        file_put_contents($jpg, base64_decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA='));
+        $this->assertNull(Foto::masalah($jpg));
+        $this->assertNotNull(Foto::masalah(__FILE__));
+        Foto::simpan($jpg, $budi);
+        unlink($jpg);
+        $foto = Foto::milik($budi)[0];
+        $this->assertFileExists(Foto::jalur($foto['berkas']));
+        $this->assertStringContainsString('image/jpeg', $this->buka('petugas', "kegiatan/foto/{$foto['id']}")->response()->getHeaderLine('Content-Type'));
+        $pdf = $this->buka('petugas', "kegiatan?unduh=pdf&petani_id={$this->petaniB}")->response();
+        $this->assertStringContainsString('application/pdf', $pdf->getHeaderLine('Content-Type'));
+        foreach (["kegiatan/{$budi}", "kegiatan/foto/{$foto['id']}"] as $u) {
+            try {
+                $this->buka('petani', $u);
+                $this->fail("{$u} seharusnya tidak bisa dibuka");
+            } catch (PageNotFoundException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+        $this->kirim('petugas', "kegiatan/{$budi}/hapus");
+        $this->seeInDatabase('kegiatan', ['id' => $budi]);
+        $this->kirim('admin', "kegiatan/{$budi}/hapus");
+        $this->dontSeeInDatabase('kegiatan_foto', ['id' => $foto['id']]);
+        $this->assertFileDoesNotExist(Foto::jalur($foto['berkas']));
+    }
+
     public function testSemuaLaporanBisaDibukaDanDiunduh(): void
     {
         $this->isi('panen', ['lahan_id' => $this->lahanA, 'petani_id' => $this->petaniA, 'komoditas_id' => 1, 'tanggal_panen' => date('Y-m-d'), 'luas_panen_ha' => 0.5, 'jumlah_kg' => 100]);
@@ -267,7 +356,7 @@ final class AlurTest extends CIUnitTestCase
     public function testSemuaHalamanTerbuka(): void
     {
         $id = $this->modal(['status' => 'Dicairkan', 'jumlah_disetujui' => 1_000_000, 'tanggal_cair' => '2026-01-02', 'jatuh_tempo' => '2026-07-02']);
-        foreach (['/', 'petani', 'petani/tambah', "petani/{$this->petaniA}", "petani/{$this->petaniA}/ubah", 'lahan', 'lahan/tambah', "lahan/{$this->lahanA}", 'panen', 'panen/tambah', 'pemodalan', 'pemodalan/tambah', "pemodalan/{$id}", 'pengguna', 'pengguna/tambah', 'riwayat', 'pembaruan', 'peta', 'laporan', 'akun', 'acuan/kelompok', 'acuan/komoditas/1/ubah', 'acuan/sumber-modal/tambah'] as $u) {
+        foreach (['/', 'petani', 'petani/tambah', "petani/{$this->petaniA}", "petani/{$this->petaniA}/ubah", 'lahan', 'lahan/tambah', "lahan/{$this->lahanA}", 'panen', 'panen/tambah', 'pemodalan', 'pemodalan/tambah', "pemodalan/{$id}", 'pengguna', 'pengguna/tambah', 'riwayat', 'pembaruan', 'peta', 'laporan', 'biaya', 'biaya/tambah', "biaya/tambah?lahan_id={$this->lahanA}", 'kegiatan', 'kegiatan/tambah', 'akun', 'acuan/kelompok', 'acuan/komoditas/1/ubah', 'acuan/sumber-modal/tambah'] as $u) {
             $this->buka('admin', $u)->assertStatus(200);
         }
         $this->buka('admin', 'pemodalan?status=Lewat+jatuh+tempo')->assertSee('Ani');

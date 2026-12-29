@@ -1,6 +1,7 @@
 <?php $staf = saya('peran') !== 'petani'; $this->setData($staf ? ['kembali' => ['petani', 'Petani']] : []) ?>
 <?= $this->extend('kerangka') ?>
 <?= $this->section('aksi') ?>
+<a class="btn" href="<?= esc(site_url('laporan/laba-rugi?grup=lahan&petani_id=' . $p['id']), 'attr') ?>"><?= ikon('file-invoice') ?>Laba rugi</a>
 <?php if ($staf): ?><?= view('bagian/hapus', ['ke' => "petani/{$p['id']}/hapus", 'tanya' => 'Hapus data petani ini?']) ?><a class="btn btn-primary" href="<?= site_url("petani/{$p['id']}/ubah") ?>"><?= ikon('edit') ?>Ubah</a><?php endif ?>
 <?= $this->endSection() ?>
 <?= $this->section('isi') ?>
@@ -29,6 +30,10 @@
         <div class="col-12"><div class="card">
             <div class="card-header"><h2 class="card-title">Panen terakhir</h2></div>
             <?= view('panen/tabel', ['data' => $panen, 'ringkas' => true]) ?>
+        </div></div>
+        <div class="col-12"><div class="card">
+            <div class="card-header"><h2 class="card-title">Dokumentasi kegiatan</h2><div class="card-actions btn-list"><?php if ($kegiatan): ?><a class="btn btn-sm" href="<?= site_url('kegiatan?petani_id=' . $p['id']) ?>">Lihat semua</a><?php endif ?><a class="btn btn-sm" href="<?= site_url('kegiatan/tambah?petani_id=' . $p['id']) ?>"><?= ikon('plus') ?>Tambah</a></div></div>
+            <div class="card-body"><?php if ($kegiatan): ?><?= view('kegiatan/kartu', ['data' => $kegiatan]) ?><?php else: ?><span class="text-secondary">Belum ada kegiatan.</span><?php endif ?></div>
         </div></div>
     </div></div>
 </div>

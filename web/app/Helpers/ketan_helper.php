@@ -18,7 +18,7 @@ function kode(string $awalan, $id): string
 
 function rupiah($n): string
 {
-    return $n === null ? '-' : 'Rp' . number_format((float) $n, 0, ',', '.');
+    return $n === null ? '-' : ($n < 0 ? '-' : '') . 'Rp' . number_format(abs((float) $n), 0, ',', '.');
 }
 
 /** Angka gaya Indonesia tanpa nol berlebih di belakang koma. */

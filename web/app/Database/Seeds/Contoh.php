@@ -70,5 +70,20 @@ class Contoh extends Seeder
             }
             $n++;
         }
+
+        // Kegiatan tanpa foto. Fotonya diunggah sendiri.
+        $orang = $db->table('petani')->orderBy('id')->limit(4)->get()->getResultArray();
+        foreach ([['Pertemuan', 'Musyawarah jadwal tanam', 'Menyepakati tanam serempak dan giliran air.'], ['Penyuluhan', 'Penyuluhan pemupukan berimbang', 'Bersama penyuluh lapangan.'], ['Pengairan', 'Kerja bakti saluran irigasi', null], ['Pertemuan', 'Rapat anggota', null]] as $i => [$jenis, $judul, $uraian]) {
+            $tamb('kegiatan', ['kelompok_id' => $kelompok[$i], 'tanggal' => $hari(12 + $i * 9), 'jenis' => $jenis, 'judul' => $judul, 'uraian' => $uraian]);
+            $tamb('kegiatan', ['petani_id' => $orang[$i]['id'], 'tanggal' => $hari(5 + $i * 11), 'jenis' => ['Tanam', 'Pemupukan', 'Olah tanah', 'Pengendalian hama'][$i], 'judul' => ['Tanam padi', 'Pemupukan pertama', 'Bajak sawah', 'Semprot wereng'][$i]]);
+        }
+
+        // Biaya setiap musim tanam: [jenis, bagian dari nilai panen dalam persen, hari sebelum panen, catatan].
+        $pos = [['Benih', 6, 108, 'Benih satu musim'], ['Pupuk', 14, 85, 'Urea dan NPK'], ['Pestisida', 5, 60, null], ['Tenaga kerja', 24, 100, 'Upah olah tanah dan tanam'], ['Alat dan mesin', 7, 109, 'Sewa traktor'], ['Angkutan', 3, 0, null]];
+        foreach ($db->table('panen')->get()->getResultArray() as $h) {
+            foreach ($pos as [$jenis, $persen, $mundur, $ket]) {
+                $tamb('biaya', ['lahan_id' => $h['lahan_id'], 'petani_id' => $h['petani_id'], 'komoditas_id' => $h['komoditas_id'], 'tanggal' => date('Y-m-d', strtotime("{$h['tanggal_panen']} -{$mundur} days")), 'jenis' => $jenis, 'jumlah' => round($h['nilai'] * $persen * mt_rand(60, 210) / 10000, -4), 'catatan' => $ket]);
+            }
+        }
     }
 }

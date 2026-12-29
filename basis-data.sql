@@ -1,4 +1,4 @@
--- KETAN (Sistem Informasi Ketahanan Pangan), tahap pertama.
+-- KETAN (Sistem Informasi Ketahanan Pangan).
 -- Impor ke basis data kosong bernama ketan lewat phpMyAdmin. Sesudahnya buka alamat KETAN untuk membuat akun admin.
 -- Urutan tabel penting: tabel yang dirujuk harus dibuat lebih dulu.
 
@@ -149,6 +149,48 @@ CREATE TABLE riwayat (
     CONSTRAINT fk_riwayat_pengguna FOREIGN KEY (pengguna_id) REFERENCES pengguna (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+CREATE TABLE biaya (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    lahan_id INT UNSIGNED NOT NULL,
+    petani_id INT UNSIGNED NOT NULL,
+    komoditas_id INT UNSIGNED NULL,
+    tanggal DATE NOT NULL,
+    jenis ENUM('Benih','Pupuk','Pestisida','Tenaga kerja','Alat dan mesin','Pengairan','Sewa lahan','Angkutan','Lainnya') NOT NULL,
+    jumlah BIGINT UNSIGNED NOT NULL,
+    catatan VARCHAR(200) NULL,
+    created_at DATETIME NULL, updated_at DATETIME NULL,
+    KEY biaya_tanggal (tanggal),
+    CONSTRAINT fk_biaya_lahan FOREIGN KEY (lahan_id) REFERENCES lahan (id),
+    CONSTRAINT fk_biaya_petani FOREIGN KEY (petani_id) REFERENCES petani (id),
+    CONSTRAINT fk_biaya_komoditas FOREIGN KEY (komoditas_id) REFERENCES komoditas (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE kegiatan (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    petani_id INT UNSIGNED NULL,
+    kelompok_id INT UNSIGNED NULL,
+    lahan_id INT UNSIGNED NULL,
+    tanggal DATE NOT NULL,
+    jenis ENUM('Olah tanah','Tanam','Pemupukan','Pengendalian hama','Pengairan','Panen','Penyuluhan','Pertemuan','Lainnya') NOT NULL,
+    judul VARCHAR(120) NOT NULL,
+    uraian TEXT NULL,
+    pengguna_id INT UNSIGNED NULL,
+    created_at DATETIME NULL, updated_at DATETIME NULL,
+    KEY kegiatan_tanggal (tanggal),
+    CONSTRAINT fk_kegiatan_petani FOREIGN KEY (petani_id) REFERENCES petani (id),
+    CONSTRAINT fk_kegiatan_kelompok FOREIGN KEY (kelompok_id) REFERENCES kelompok_tani (id),
+    CONSTRAINT fk_kegiatan_lahan FOREIGN KEY (lahan_id) REFERENCES lahan (id),
+    CONSTRAINT fk_kegiatan_pengguna FOREIGN KEY (pengguna_id) REFERENCES pengguna (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE kegiatan_foto (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    kegiatan_id INT UNSIGNED NOT NULL,
+    berkas VARCHAR(60) NOT NULL UNIQUE,
+    created_at DATETIME NULL,
+    CONSTRAINT fk_foto_kegiatan FOREIGN KEY (kegiatan_id) REFERENCES kegiatan (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 INSERT INTO komoditas (nama, kategori, created_at, updated_at) VALUES
     ('Padi', 'Tanaman pangan', NOW(), NOW()),
     ('Padi ketan', 'Tanaman pangan', NOW(), NOW()),
@@ -176,4 +218,6 @@ CREATE TABLE migrations (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT INTO migrations (version, class, `group`, namespace, time, batch) VALUES
-    ('2026-12-29-000001', 'App\\Database\\Migrations\\TahapPertama', 'default', 'App', UNIX_TIMESTAMP(), 1);
+    ('2026-12-29-000001', 'App\\Database\\Migrations\\TahapPertama', 'default', 'App', UNIX_TIMESTAMP(), 1),
+    ('2026-12-29-000002', 'App\\Database\\Migrations\\Biaya', 'default', 'App', UNIX_TIMESTAMP(), 1),
+    ('2026-12-29-000003', 'App\\Database\\Migrations\\Kegiatan', 'default', 'App', UNIX_TIMESTAMP(), 1);

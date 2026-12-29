@@ -15,10 +15,12 @@ th,td{padding:5px 6px;border-bottom:1px solid #d9d3dc}
 tr{page-break-inside:avoid}
 .n{text-align:right;white-space:nowrap}
 .jumlah td{border-top:1.5px solid #35163a;font-weight:bold}
+.rincian-laba .bagian td{font-weight:bold;padding-top:9px}.rincian-laba .butir td:first-child{padding-left:18px}.catatan{margin:10px 0 18px}
 </style></head><body>
 <div class="kop"><b><?= esc($instansi ?: 'KETAN') ?></b><br>Sistem Informasi Ketahanan Pangan</div>
-<h1><?= esc($judul) ?> menurut <?= mb_strtolower($l['grup'][$s['grup']]) ?></h1>
+<h1><?= esc($judul) ?><?= $untuk ? ', ' . esc($untuk) . ',' : '' ?> menurut <?= mb_strtolower($l['grup'][$s['grup']]) ?></h1>
 <p><?= $l['periode'] ? $l['periode'] . ' ' : '' ?><?= $periode ?>. Dicetak <?= tanggal(date('Y-m-d')) . date(' H.i') ?> oleh <?= esc(saya('nama')) ?>.</p>
+<?php if ($rincian): ?><?= view('laporan/rincian', ['r' => $rincian, 'n' => 'n', 'kelas' => 'rincian-laba']) ?><p class="catatan"><?= Laporan::CATATAN_LABA ?></p><?php endif ?>
 <table>
 <thead><tr><th><?= $l['grup'][$s['grup']] ?></th><?php foreach ($l['kolom'] as [$n]): ?><th class="n"><?= $n ?></th><?php endforeach ?></tr></thead>
 <tbody>

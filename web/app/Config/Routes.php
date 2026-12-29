@@ -24,6 +24,15 @@ $routes->group('', ['filter' => 'masuk'], static function ($routes) {
     $routes->get('panen', 'Panen::index');
     $routes->get('panen/tambah', 'Panen::formulir');
     $routes->post('panen/simpan', 'Panen::simpan');
+    $routes->get('biaya', 'Biaya::index');
+    $routes->get('biaya/tambah', 'Biaya::formulir');
+    $routes->post('biaya/simpan', 'Biaya::simpan');
+    $routes->get('kegiatan', 'Kegiatan::index');
+    $routes->get('kegiatan/tambah', 'Kegiatan::formulir');
+    $routes->post('kegiatan/simpan', 'Kegiatan::simpan');
+    $routes->get('kegiatan/(:num)', 'Kegiatan::lihat/$1');
+    $routes->get('kegiatan/foto/(:num)', 'Kegiatan::foto/$1');
+    $routes->get('laporan/laba-rugi', 'Laporan::lihat/laba-rugi');
     $routes->get('pemodalan', 'Pemodalan::index');
     $routes->get('pemodalan/tambah', 'Pemodalan::formulir');
     $routes->post('pemodalan/simpan', 'Pemodalan::simpan');
@@ -43,6 +52,8 @@ $routes->group('', ['filter' => 'masuk:admin,petugas'], static function ($routes
     $routes->get('lahan/(:num)/ubah', 'Lahan::formulir/$1');
     $routes->post('lahan/simpan', 'Lahan::simpan');
     $routes->get('panen/(:num)/ubah', 'Panen::formulir/$1');
+    $routes->get('kegiatan/(:num)/ubah', 'Kegiatan::formulir/$1');
+    $routes->get('biaya/(:num)/ubah', 'Biaya::formulir/$1');
     $routes->get('pemodalan/(:num)/ubah', 'Pemodalan::formulir/$1');
     $routes->post('pemodalan/(:num)/angsuran', 'Pemodalan::angsuran/$1');
     $routes->get('acuan/(:segment)', 'Acuan::index/$1');
@@ -60,6 +71,9 @@ $routes->group('', ['filter' => 'masuk:admin'], static function ($routes) {
     $routes->post('petani/(:num)/hapus', 'Petani::hapus/$1');
     $routes->post('lahan/(:num)/hapus', 'Lahan::hapus/$1');
     $routes->post('panen/(:num)/hapus', 'Panen::hapus/$1');
+    $routes->post('kegiatan/(:num)/hapus', 'Kegiatan::hapus/$1');
+    $routes->post('kegiatan/foto/(:num)/hapus', 'Kegiatan::hapusFoto/$1');
+    $routes->post('biaya/(:num)/hapus', 'Biaya::hapus/$1');
     $routes->post('pemodalan/(:num)/hapus', 'Pemodalan::hapus/$1');
     $routes->post('acuan/(:segment)/(:num)/hapus', 'Acuan::hapus/$1/$2');
     $routes->get('pengguna', 'Pengguna::index');

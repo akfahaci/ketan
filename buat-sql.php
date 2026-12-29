@@ -9,13 +9,16 @@ namespace CodeIgniter\Database {
 }
 
 namespace {
-    require __DIR__ . '/web/app/Database/Migrations/2026-12-29-000001_TahapPertama.php';
-
-    $kelas = new ReflectionClass(App\Database\Migrations\TahapPertama::class);
-    echo "-- KETAN (Sistem Informasi Ketahanan Pangan), tahap pertama.\n"
+    $migrasi = [];
+    foreach (glob(__DIR__ . '/web/app/Database/Migrations/*.php') as $f) {
+        require $f;
+        [$versi, $nama] = explode('_', basename($f, '.php'), 2);
+        $migrasi[$versi] = new ReflectionClass('App\\Database\\Migrations\\' . $nama);
+    }
+    echo "-- KETAN (Sistem Informasi Ketahanan Pangan).\n"
         . "-- Impor ke basis data kosong bernama ketan lewat phpMyAdmin. Sesudahnya buka alamat KETAN untuk membuat akun admin.\n"
         . "-- Urutan tabel penting: tabel yang dirujuk harus dibuat lebih dulu.\n\nSET NAMES utf8mb4;\n\n";
-    foreach ($kelas->getConstant('TABEL') as $nama => $kolom) {
+    foreach (array_merge(...array_map(static fn ($k) => $k->getConstant('TABEL'), array_values($migrasi))) as $nama => $kolom) {
         $kolom = preg_replace('/^ {12}/m', '    ', trim($kolom, "\n"));
         echo "CREATE TABLE {$nama} (\n{$kolom}\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;\n\n";
     }
@@ -44,9 +47,11 @@ namespace {
             echo "INSERT INTO {$this->nama} (" . implode(', ', array_keys($baris[0])) . ") VALUES\n    " . implode(",\n    ", $isi) . ";\n\n";
         }
     };
-    $m     = $kelas->newInstance();
-    $m->db = $db;
-    $m->up();
+    foreach ($migrasi as $kelas) {
+        $m     = $kelas->newInstance();
+        $m->db = $db;
+        $m->up();
+    }
 
     // Catatan versi untuk CodeIgniter, supaya pemasangan tidak membuat tabel yang sama dua kali.
     echo <<<'SQL'
@@ -61,7 +66,11 @@ namespace {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
         INSERT INTO migrations (version, class, `group`, namespace, time, batch) VALUES
-            ('2026-12-29-000001', 'App\\Database\\Migrations\\TahapPertama', 'default', 'App', UNIX_TIMESTAMP(), 1);
 
         SQL;
+    $catatan = [];
+    foreach ($migrasi as $versi => $kelas) {
+        $catatan[] = "    ('{$versi}', '" . str_replace('\\', '\\\\', $kelas->getName()) . "', 'default', 'App', UNIX_TIMESTAMP(), 1)";
+    }
+    echo implode(",\n", $catatan) . ";\n";
 }

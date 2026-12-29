@@ -1,3 +1,5 @@
-- Menu Laporan: rekap petani, lahan, produksi hasil panen, dan pemodalan. Bisa dikelompokkan menurut desa, komoditas, bulan, dan lainnya, lalu diunduh sebagai PDF atau Excel.
-- Menu Peta lahan: semua lahan yang punya titik tampil di peta, lengkap dengan pencarian dan petunjuk arah.
-- Titik lahan bisa dipilih dengan mengetuk peta di formulir lahan.
+- Menu Biaya usaha tani: catat biaya benih, pupuk, upah, dan lainnya untuk setiap lahan.
+- Laporan laba rugi usaha tani: nilai panen dikurangi biaya, menurut petani, lahan, komoditas, bulan, atau desa. Bisa diunduh sebagai PDF atau Excel.
+- Halaman lahan menampilkan nilai panen, biaya, dan laba atau ruginya.
+- Laba rugi bisa dibuka untuk satu petani atau satu kelompok tani. Akun petani melihat laba ruginya sendiri.
+- Menu Dokumentasi kegiatan: catatan kegiatan berfoto untuk setiap petani dan kelompok tani, bisa diunduh sebagai PDF.

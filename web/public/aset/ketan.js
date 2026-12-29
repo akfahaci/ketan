@@ -65,12 +65,38 @@
       },
       render: { no_results: () => '<div class="no-results">Tidak ditemukan</div>', loading: () => '<div class="no-results">Mencari...</div>' },
       onChange(v) {
-        // Memilih lahan di formulir panen ikut mengisi luas dan komoditasnya.
+        // Memilih lahan ikut mengisi luas panen dan komoditas.
         const o = this.options[v], luas = document.getElementById('luas_panen_ha'), k = document.getElementById('komoditas_id');
-        if (o && o.luas && luas) { luas.value = o.luas; bacakan(luas); if (k && o.komoditas_id) k.value = o.komoditas_id; }
+        if (o && o.luas && luas) { luas.value = o.luas; bacakan(luas); }
+        if (o && o.komoditas_id && k) k.value = o.komoditas_id;
       },
     });
     if (ikut) ikut.addEventListener('change', () => { ts.clear(); ts.clearOptions(); ts.load(''); });
+  });
+
+  // Foto dikecilkan di sini, supaya hemat kuota dan server tidak butuh pengolah gambar.
+  const pilihFoto = document.querySelector('[data-foto]');
+  if (pilihFoto && window.createImageBitmap && window.DataTransfer) pilihFoto.addEventListener('change', async () => {
+    const pesan = document.getElementById('foto-pesan'), pratinjau = document.getElementById('foto-pratinjau');
+    const kirim = pilihFoto.form.querySelector('button[type=submit]'), maks = Number(pilihFoto.dataset.foto);
+    const semua = [...pilihFoto.files], hasil = new DataTransfer(), gagal = [];
+    kirim.disabled = true;
+    pratinjau.replaceChildren();
+    for (const [i, f] of semua.slice(0, maks).entries()) {
+      pesan.textContent = `Menyiapkan foto ${i + 1} dari ${Math.min(semua.length, maks)}...`;
+      try {
+        const g = await createImageBitmap(f), skala = Math.min(1, 1280 / Math.max(g.width, g.height)), k = document.createElement('canvas');
+        k.width = Math.round(g.width * skala); k.height = Math.round(g.height * skala);
+        const c = k.getContext('2d');
+        c.fillStyle = '#fff'; c.fillRect(0, 0, k.width, k.height); c.drawImage(g, 0, 0, k.width, k.height); g.close();
+        const b = await new Promise((ok) => k.toBlob(ok, 'image/jpeg', 0.78));
+        hasil.items.add(new File([b], `foto-${i + 1}.jpg`, { type: 'image/jpeg' }));
+        pratinjau.append(k);
+      } catch { gagal.push(f.name); }
+    }
+    pilihFoto.files = hasil.files;
+    kirim.disabled = false;
+    pesan.textContent = `${hasil.files.length} foto siap dikirim.` + (semua.length > maks ? ` Hanya ${maks} foto pertama yang dipakai.` : '') + (gagal.length ? ` Tidak bisa dibaca: ${gagal.join(', ')}. Pakai foto JPG atau PNG.` : '');
   });
 
   const tombol = document.querySelector('[data-lokasi]');

@@ -74,3 +74,13 @@ summary{cursor:pointer;color:var(--tblr-link-color);min-height:32px}
 .sampul-merek{display:flex;gap:14px;align-items:center;margin-bottom:24px;color:#fff}.sampul-merek .text-secondary{color:#e3d2e7!important}.merek{font-size:28px;font-weight:800;line-height:1.1}
 @media(max-width:575.98px){.page-header a[href*="ekspor=1"]{font-size:0;padding-inline:12px}.page-header a[href*="ekspor=1"] .icon{margin:0}}
 @media (max-width:575px){.saringan:has(#peta-cari) .input-icon{flex:1 0 100%}}
+.untung{display:flex;flex-wrap:wrap;gap:12px 40px}.untung span,.untung b{display:block}.untung b{font-size:18px}
+.rincian-laba .bagian td{font-weight:600;padding-top:14px}.rincian-laba .butir td:first-child{padding-left:32px}
+.kegiatan{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}.kegiatan .card{overflow:hidden;color:inherit}
+.kegiatan-foto{display:grid;place-items:center;position:relative;aspect-ratio:4/3;background:#eef2e6;color:#47730f}.kegiatan-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.kegiatan-foto .icon{width:32px;height:32px}.kegiatan-foto small{position:absolute;right:8px;bottom:8px;background:#24122acc;color:#fff;padding:2px 7px;border-radius:4px}
+.kegiatan-isi{display:block;padding:10px 12px}.kegiatan-isi>*{display:block;overflow-wrap:anywhere}
+.galeri{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}.galeri figure{margin:0}.galeri img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:6px}
+.foto-pratinjau{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.foto-pratinjau canvas{height:88px;border-radius:4px}
+@media(max-width:575.98px){.kegiatan{grid-template-columns:repeat(2,1fr);gap:10px}.galeri{grid-template-columns:1fr}}
+.kegiatan .card-link{margin:0}.rincian-laba{margin-bottom:24px}
+@media(max-width:575.98px){.page-header .row>.col{flex:1 1 55%}.page-header .btn-list{flex-wrap:wrap}}

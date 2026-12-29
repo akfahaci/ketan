@@ -2,6 +2,7 @@
 <?= $this->extend('kerangka') ?>
 <?= $this->section('aksi') ?>
 <?php if ($staf): ?><?= view('bagian/hapus', ['ke' => "lahan/{$l['id']}/hapus", 'tanya' => 'Hapus data lahan ini?']) ?><a class="btn" href="<?= site_url("lahan/{$l['id']}/ubah") ?>"><?= ikon('edit') ?>Ubah</a><?php endif ?>
+<a class="btn" href="<?= site_url('biaya/tambah?lahan_id=' . $l['id']) ?>"><?= ikon('plus') ?>Catat biaya</a>
 <a class="btn btn-primary" href="<?= site_url('panen/tambah?lahan_id=' . $l['id']) ?>"><?= ikon('plus') ?>Catat panen</a>
 <?= $this->endSection() ?>
 <?= $this->section('isi') ?>
@@ -17,7 +18,11 @@
         <dt>Titik peta</dt><dd><?php if ($l['latitude'] !== null): ?><a href="https://www.google.com/maps/search/?api=1&amp;query=<?= (float) $l['latitude'] ?>,<?= (float) $l['longitude'] ?>" target="_blank" rel="noopener"><?= ikon('map-pin') ?>Buka di Google Maps</a><?php else: ?>Belum diisi<?php endif ?></dd>
         <dt>Catatan</dt><dd><?= nl2br(esc($l['catatan'] ?: '-')) ?></dd>
     </dl></div></div></div>
-    <div class="col-lg-8"><?php if ($l['latitude'] !== null): ?><div class="card mb-3"><div id="peta-titik" class="peta peta-kecil" role="region" aria-label="Peta titik lahan" data-titik="<?= esc(json_encode([(float) $l['latitude'], (float) $l['longitude']]), 'attr') ?>"></div></div><?php endif ?><div class="card"><div class="card-header"><h2 class="card-title">Riwayat panen</h2></div><?= view('panen/tabel', ['data' => $panen, 'ringkas' => true]) ?></div></div>
+    <div class="col-lg-8">
+        <?php $masuk = array_sum(array_column($panen, 'nilai')); $keluar = array_sum(array_column($biaya, 'jumlah')); if ($masuk || $keluar): ?>
+        <div class="card mb-3"><div class="card-body untung"><div><span class="text-secondary">Nilai panen</span><b><?= rupiah($masuk) ?></b></div><div><span class="text-secondary">Biaya</span><b><?= rupiah($keluar) ?></b></div><div><span class="text-secondary"><?= $masuk < $keluar ? 'Rugi' : 'Laba' ?></span><b<?= $masuk < $keluar ? ' class="text-danger"' : '' ?>><?= rupiah(abs($masuk - $keluar)) ?></b></div></div></div>
+        <?php endif ?>
+        <?php if ($l['latitude'] !== null): ?><div class="card mb-3"><div id="peta-titik" class="peta peta-kecil" role="region" aria-label="Peta titik lahan" data-titik="<?= esc(json_encode([(float) $l['latitude'], (float) $l['longitude']]), 'attr') ?>"></div></div><?php endif ?><div class="card"><div class="card-header"><h2 class="card-title">Riwayat panen</h2></div><?= view('panen/tabel', ['data' => $panen, 'ringkas' => true]) ?></div><div class="card mt-3"><div class="card-header"><h2 class="card-title">Biaya usaha tani</h2></div><?= view('biaya/tabel', ['data' => $biaya, 'ringkas' => true]) ?></div></div>
 </div>
 <?= $this->endSection() ?>
 <?php if ($l['latitude'] !== null): ?><?= $this->section('skrip') ?><?= view('bagian/skrip-peta') ?><?= $this->endSection() ?><?php endif ?>

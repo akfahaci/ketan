@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\AcuanModel;
+use App\Models\KegiatanModel;
 use App\Models\LahanModel;
 use App\Models\PanenModel;
 use App\Models\PemodalanModel;
@@ -41,6 +42,7 @@ class Petani extends BaseController
             'lahan' => model(LahanModel::class)->daftar(['petani_id' => $id])->findAll(),
             'panen' => model(PanenModel::class)->daftar(['petani_id' => $id])->findAll(10),
             'modal' => model(PemodalanModel::class)->daftar(['petani_id' => $id])->findAll(),
+            'kegiatan' => model(KegiatanModel::class)->daftar(['petani_id' => $id])->findAll(3),
             'total' => db_connect()->table('panen')->select('COALESCE(SUM(jumlah_kg), 0) AS kg, COALESCE(SUM(nilai), 0) AS nilai')->where('petani_id', $id)->get()->getRowArray(),
         ]);
     }
@@ -66,6 +68,6 @@ class Petani extends BaseController
         $model = model(PetaniModel::class);
         $p     = $this->wajibAda($model->find($id), 'id');
 
-        return $this->buang($model, $id, 'petani', $p['nama'], 'Petani ini masih punya lahan, hasil panen, pemodalan, atau akun. Ubah statusnya menjadi Nonaktif bila sudah tidak bertani.', 'petani');
+        return $this->buang($model, $id, 'petani', $p['nama'], 'Petani ini masih punya lahan, hasil panen, biaya, pemodalan, kegiatan, atau akun. Ubah statusnya menjadi Nonaktif bila sudah tidak bertani.', 'petani');
     }
 }
