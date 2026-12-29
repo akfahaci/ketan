@@ -76,9 +76,10 @@ Sebagai admin, buka halaman seorang petani, lalu pilih **Buat akun**. Isi email 
 
 - Satu musim tanam mencatat pelaksanaan di satu lahan lewat enam tahap: perencanaan, olah tanah, tanam, perawatan, panen, pascapanen, lalu selesai. Setiap lahan hanya punya satu musim yang berjalan.
 - Kegiatan, panen, dan biaya masuk ke musim menurut lahan, petani, dan tanggalnya, termasuk catatan lama. Tahap musim mengikuti kegiatan atau panen terjauh yang sudah dicatat; biaya saja tidak memajukan tahap.
+- Setiap tahap punya rencana biaya dan biaya yang sudah terpakai. Biaya masuk ke tahap yang dipilih saat mencatat, atau menurut tanggalnya bila tahapnya kosong.
 - Rencana berisi tanggal tanam, tanggal panen, target hasil, dan biaya, lalu dibandingkan dengan kenyataannya. Musim yang lewat dari rencana diberi tanda.
 - Tombol **Susun dari catatan** membuat musim terakhir setiap lahan dari catatan yang sudah ada. Tanggalnya perkiraan, jadi periksa sesudahnya.
-- Petani bisa memulai dan menyelesaikan musim di lahannya sendiri. Mengubah rencana dilakukan petugas atau admin, menghapus hanya admin. Menghapus musim tidak menghapus catatannya.
+- Petani bisa memulai dan menyelesaikan musim di lahannya sendiri. Petani juga bisa mengisi rencana biayanya selama musim berjalan. Mengubah isian lain dilakukan petugas atau admin, menghapus hanya admin. Menghapus musim tidak menghapus catatannya.
 - Dasbor menampilkan jumlah musim di setiap tahap dan lima yang paling dekat panennya.
 
 ## Kegiatan tani dan fotonya
@@ -90,9 +91,18 @@ Sebagai admin, buka halaman seorang petani, lalu pilih **Buat akun**. Isi email 
 - Tombol PDF memuat paling banyak 25 kegiatan sesuai saringan, masing-masing dengan empat foto pertama.
 - Di aplikasi Android, memilih foto butuh aplikasi versi 1.1.
 
+## Pengajuan dan pencairan modal
+
+- Modal diajukan dari musim tanam yang berjalan, per tahap, paling banyak sebesar rencana biaya tahap itu dikurangi yang sudah diajukan.
+- Admin memutuskan jumlah yang disetujui untuk setiap tahap.
+- Pencairan bertahap menurut urutan tahap. Modal sebuah tahap bisa dicairkan setelah musimnya sampai di tahap sebelumnya, misalnya modal perawatan setelah kegiatan tanam tercatat.
+- Kebijakan khusus: admin bisa mencairkan semua sisanya sekaligus dengan menulis alasannya. Alasan itu tampil di halaman pemodalan.
+- Sisa yang tidak jadi cair bisa dibatalkan admin, lalu tahapnya bisa diajukan lagi.
+- Pemodalan lama yang tidak terkait musim tanam tetap berjalan seperti sebelumnya.
+
 ## Cara hitung modal
 
-- Pinjaman: kewajiban = jumlah disetujui + jasa. Persen jasa berlaku untuk seluruh jangka waktu, bukan per tahun. Status menjadi Lunas saat kewajiban terbayar penuh.
+- Pinjaman: kewajiban = jumlah yang sudah cair + jasa. Jatuh tempo dihitung dari pencairan pertama. Persen jasa berlaku untuk seluruh jangka waktu, bukan per tahun. Status menjadi Lunas saat kewajiban terbayar penuh dan tidak ada tahap yang belum cair.
 - Bagi hasil: pembayaran dicatat, lalu admin menandai selesai, karena jumlahnya bergantung pada panen.
 - Hibah: tidak ada pembayaran.
 - KETAN hanya mencatat. Uang tidak berpindah lewat aplikasi ini.

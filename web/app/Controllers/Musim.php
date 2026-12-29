@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Models\AcuanModel;
 use App\Models\LahanModel;
 use App\Models\MusimModel;
+use App\Models\PemodalanModel;
 
 /** Musim tanam: pelaksanaan pertanian di satu lahan dari perencanaan sampai pascapanen. */
 class Musim extends BaseController
@@ -23,9 +24,52 @@ class Musim extends BaseController
 
     public function lihat(int $id)
     {
-        $m = $this->wajibAda(model(MusimModel::class)->daftar([])->find($id));
+        $model = model(MusimModel::class);
+        $m     = $this->wajibAda($model->daftar([])->find($id));
 
-        return view('musim/lihat', ['judul' => $m['komoditas'] . ', ' . $m['lahan'], 'm' => $m, 'isi' => model(MusimModel::class)->isi($m)]);
+        return view('musim/lihat', [
+            'judul' => $m['komoditas'] . ', ' . $m['lahan'], 'm' => $m, 'isi' => $model->isi($m), 'rencana' => $model->rencana($id), 'diajukan' => $model->diajukan($id),
+            'modal' => model(PemodalanModel::class)->daftar(['musim_id' => $id])->findAll(),
+        ]);
+    }
+
+    public function rencana(int $id)
+    {
+        $model = model(MusimModel::class);
+        $m     = $this->wajibAda($model->daftar([])->find($id));
+
+        return view('musim/rencana', ['judul' => 'Rencana biaya', 'm' => $m, 'rencana' => $model->rencana($id), 'diajukan' => $model->diajukan($id)]);
+    }
+
+    public function simpanRencana(int $id)
+    {
+        $model = model(MusimModel::class);
+        $m     = $this->wajibAda($model->find($id));
+        if ($m['tanggal_selesai'] && $this->petani()) {
+            return redirect()->to("musim/{$id}")->with('gagal', 'Musim yang sudah selesai hanya bisa diubah petugas.');
+        }
+        $isi      = $this->ambil([], array_map(static fn ($i) => "rencana_{$i}", array_keys(MusimModel::TAHAP)));
+        $diajukan = $model->diajukan($id);
+        $rencana  = $salah = [];
+        foreach (MusimModel::TAHAP as $i => $nama) {
+            $v = $isi["rencana_{$i}"] ?? '0';
+            if (! ctype_digit($v) || (float) $v > PemodalanModel::MAKS) {
+                $salah["rencana_{$i}"] = 'Isi dengan angka rupiah tanpa koma.';
+            } elseif ((int) $v < $diajukan[$i]) {
+                $salah["rencana_{$i}"] = 'Tidak boleh di bawah modal yang sudah diajukan, ' . rupiah($diajukan[$i]) . '.';
+            }
+            $rencana[$i] = (int) $v;
+        }
+        if ($salah) {
+            return $this->salah($salah);
+        }
+        $db = db_connect();
+        $db->transStart();
+        $model->simpanRencana($id, $rencana);
+        $this->rekam($model, ['rencana_biaya' => array_sum($rencana) ?: null], $id, 'rencana biaya', rupiah(array_sum($rencana)));
+        $db->transComplete();
+
+        return redirect()->to("musim/{$id}")->with('sukses', 'Rencana biaya tersimpan.');
     }
 
     public function formulir(int $id = 0)
@@ -55,12 +99,15 @@ class Musim extends BaseController
             return redirect()->to("musim/{$id}")->with('gagal', 'Rencana yang sudah tersimpan hanya bisa diubah petugas.');
         }
         $lama  = $id ? $this->wajibAda($model->find($id)) : null;
-        $data  = $this->ambil(['lahan_id', 'komoditas_id', 'tanggal_mulai', 'rencana_tanam', 'rencana_panen', 'tanggal_selesai', 'catatan'], ['target_kg', 'rencana_biaya']);
+        $data  = $this->ambil(['lahan_id', 'komoditas_id', 'tanggal_mulai', 'rencana_tanam', 'rencana_panen', 'tanggal_selesai', 'catatan'], ['target_kg']);
         $lahan = $data['lahan_id'] ? model(LahanModel::class)->find((int) $data['lahan_id']) : null;
         if (! $lahan || ! $this->milikSaya((int) $lahan['petani_id'])) {
             return $this->salah(['lahan_id' => 'Pilih lahan dari daftar.']);
         }
         $data['petani_id'] = $lama && $lama['lahan_id'] === $lahan['id'] ? $lama['petani_id'] : $lahan['petani_id'];
+        if ($lama && $lama['lahan_id'] !== $lahan['id'] && db_connect()->table('pemodalan')->where('musim_id', $id)->countAllResults()) {
+            return $this->salah(['lahan_id' => 'Lahan tidak bisa diganti karena musim ini sudah punya pengajuan modal.']);
+        }
         if (! $model->validate($data + ['id' => $id ?: null])) {
             return $this->salah($model->errors());
         }
@@ -76,7 +123,7 @@ class Musim extends BaseController
         }
         $baru = $this->rekam($model, $data, $id, 'musim tanam', $lahan['nama']);
 
-        return $baru ? redirect()->to("musim/{$baru}")->with('sukses', $id ? 'Musim tanam tersimpan.' : 'Musim tanam dimulai. Catat kegiatannya di setiap tahap.') : $this->salah($model->errors());
+        return $baru ? redirect()->to("musim/{$baru}" . ($id ? '' : '/rencana'))->with('sukses', $id ? 'Musim tanam tersimpan.' : 'Musim tanam dimulai. Isi rencana biayanya, atau tekan Batal untuk mengisinya nanti.') : $this->salah($model->errors());
     }
 
     public function selesai(int $id)
@@ -124,6 +171,6 @@ class Musim extends BaseController
         $model = model(MusimModel::class);
         $m     = $this->wajibAda($model->find($id));
 
-        return $this->buang($model, $id, 'musim tanam', $m['tanggal_mulai'], '', 'musim');
+        return $this->buang($model, $id, 'musim tanam', $m['tanggal_mulai'], 'Musim ini sudah punya pengajuan modal, jadi tidak bisa dihapus.', 'musim');
     }
 }

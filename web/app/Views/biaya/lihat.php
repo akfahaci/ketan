@@ -8,6 +8,7 @@
         <dt>Lahan</dt><dd><a href="<?= site_url('lahan/' . $b['lahan_id']) ?>"><?= esc($b['lahan']) ?></a></dd>
         <dt>Tanggal</dt><dd><?= tanggal($b['tanggal']) ?></dd>
         <dt>Komoditas</dt><dd><?= esc($b['komoditas'] ?? '-') ?></dd>
+        <?php if ($b['tahap']): ?><dt>Tahap</dt><dd><?= \App\Models\MusimModel::TAHAP[$b['tahap']] ?></dd><?php endif ?>
         <dt>Jumlah</dt><dd><?= rupiah($b['jumlah']) ?></dd>
         <dt>Catatan</dt><dd><?= esc($b['catatan'] ?: '-') ?></dd>
     </dl></div></div></div>

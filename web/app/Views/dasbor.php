@@ -50,7 +50,7 @@
     <div class="col-lg-6"><div class="card h-100">
         <div class="card-header"><h2 class="card-title"><?= $jdl ?></h2><?php if ($isi): ?><div class="card-actions"><a href="<?= site_url('pemodalan?status=' . urlencode($st)) ?>">Lihat semua</a></div><?php endif ?></div>
         <?php if ($isi): ?><div class="list-group list-group-flush"><?php foreach ($isi as $m): ?>
-            <a class="list-group-item list-group-item-action d-flex justify-content-between gap-3" href="<?= site_url('pemodalan/' . $m['id']) ?>"><span><b><?= esc($m['petani']) ?></b><br><span class="text-secondary"><?= $st === 'Diajukan' ? esc($m['tujuan']) : 'Jatuh tempo ' . tanggal($m['jatuh_tempo']) ?></span></span><b class="text-nowrap"><?= rupiah($st === 'Diajukan' ? $m['jumlah_diajukan'] : (\App\Models\PemodalanModel::sisa($m) ?? $m['jumlah_disetujui'])) ?></b></a>
+            <a class="list-group-item list-group-item-action d-flex justify-content-between gap-3" href="<?= site_url('pemodalan/' . $m['id']) ?>"><span><b><?= esc($m['petani']) ?></b><br><span class="text-secondary"><?= $st === 'Diajukan' ? esc($m['tujuan']) : 'Jatuh tempo ' . tanggal($m['jatuh_tempo']) ?></span></span><b class="text-nowrap"><?= rupiah($st === 'Diajukan' ? $m['jumlah_diajukan'] : (\App\Models\PemodalanModel::sisa($m) ?? $m['jumlah_cair'])) ?></b></a>
         <?php endforeach ?></div><?php else: ?><div class="card-body text-secondary"><?= $ksg ?>.</div><?php endif ?>
     </div></div>
     <?php endforeach ?>

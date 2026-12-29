@@ -10,7 +10,6 @@
         <?= isian('rencana_tanam', 'Rencana tanam', $m['rencana_tanam'] ?? '', ['tipe' => 'date', 'kolom' => 'col-md-4']) ?>
         <?= isian('rencana_panen', 'Rencana panen', $m['rencana_panen'] ?? '', ['tipe' => 'date', 'kolom' => 'col-md-4']) ?>
         <?= isian('target_kg', 'Target hasil (kg)', untukIsian($m['target_kg'] ?? null, 2), ['angka' => 'kg']) ?>
-        <?= isian('rencana_biaya', 'Rencana biaya (Rp)', untukIsian($m['rencana_biaya'] ?? null, 0), ['angka' => 'rp']) ?>
         <?php if ($m['id']): ?><?= isian('tanggal_selesai', 'Tanggal selesai', $m['tanggal_selesai'] ?? '', ['tipe' => 'date', 'kolom' => 'col-md-4', 'petunjuk' => 'Kosongkan bila musim ini masih berjalan.', 'atribut' => 'max="' . date('Y-m-d') . '"']) ?><?php endif ?>
         <?= isian('catatan', 'Catatan rencana', $m['catatan'] ?? '', ['tipe' => 'textarea', 'kolom' => 'col-12']) ?>
     </div></div>

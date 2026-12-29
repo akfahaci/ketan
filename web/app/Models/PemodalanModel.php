@@ -9,7 +9,7 @@ class PemodalanModel extends ModelDasar
     public const MAKS   = 100_000_000_000;
 
     protected $table         = 'pemodalan';
-    protected $allowedFields = ['petani_id', 'lahan_id', 'sumber_id', 'skema', 'tujuan', 'jumlah_diajukan', 'jumlah_disetujui', 'persen', 'tenor_bulan', 'tanggal_pengajuan', 'tanggal_putusan', 'tanggal_cair', 'jatuh_tempo', 'status', 'catatan_putusan'];
+    protected $allowedFields = ['petani_id', 'lahan_id', 'musim_id', 'sumber_id', 'skema', 'tujuan', 'jumlah_diajukan', 'jumlah_disetujui', 'jumlah_cair', 'persen', 'tenor_bulan', 'tanggal_pengajuan', 'tanggal_putusan', 'tanggal_cair', 'jatuh_tempo', 'status', 'catatan_putusan', 'alasan_sekaligus'];
 
     protected function initialize(): void
     {
@@ -25,6 +25,7 @@ class PemodalanModel extends ModelDasar
             'tenor_bulan'       => ['Jangka waktu', 'required|is_natural_no_zero|less_than_equal_to[120]'],
             'tanggal_pengajuan' => ['Tanggal pengajuan', 'required|valid_date[Y-m-d]|tidakMasaDepan'],
             'tanggal_cair'      => ['Tanggal cair', 'permit_empty|valid_date[Y-m-d]|tidakMasaDepan'],
+            'alasan_sekaligus'  => ['Alasan', 'permit_empty|max_length[200]'],
             'catatan_putusan'   => ['Catatan', 'permit_empty|max_length[200]'],
         ]);
     }
@@ -49,13 +50,31 @@ class PemodalanModel extends ModelDasar
         } elseif ($s['status'] ?? '') {
             $this->where('pemodalan.status', $s['status']);
         }
-        foreach (['sumber_id', 'petani_id'] as $k) {
+        foreach (['sumber_id', 'petani_id', 'musim_id'] as $k) {
             if ($s[$k] ?? '') {
                 $this->where('pemodalan.' . $k, $s[$k]);
             }
         }
 
         return $this;
+    }
+
+    /** @return array<int, array{jumlah: string, disetujui: ?string, tanggal_cair: ?string}> modal di setiap tahap musim */
+    public function tahap(int $id): array
+    {
+        return array_column($this->db->table('pemodalan_tahap')->where('pemodalan_id', $id)->orderBy('tahap')->get()->getResultArray(), null, 'tahap');
+    }
+
+    /** Tahap yang disetujui tetapi belum cair, sesuai urutan pelaksanaan. */
+    public static function belumCair(array $tahap): array
+    {
+        return array_filter($tahap, static fn ($t) => $t['disetujui'] > 0 && ! $t['tanggal_cair']);
+    }
+
+    /** Modal sebuah tahap boleh cair begitu musimnya sampai di tahap sebelumnya, supaya uangnya siap saat dibutuhkan. */
+    public static function sudahWaktunya(int $tahap, array $musim): bool
+    {
+        return (int) $musim['tahap'] >= $tahap - 1;
     }
 
     public static function lewat(array $m): bool

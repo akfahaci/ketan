@@ -31,6 +31,8 @@ $routes->group('', ['filter' => 'masuk'], static function ($routes) {
     $routes->get('musim/tambah', 'Musim::formulir');
     $routes->post('musim/simpan', 'Musim::simpan');
     $routes->get('musim/(:num)', 'Musim::lihat/$1');
+    $routes->get('musim/(:num)/rencana', 'Musim::rencana/$1');
+    $routes->post('musim/(:num)/rencana', 'Musim::simpanRencana/$1');
     $routes->post('musim/(:num)/selesai', 'Musim::selesai/$1');
     $routes->get('kegiatan', 'Kegiatan::index');
     $routes->get('kegiatan/tambah', 'Kegiatan::formulir');
@@ -76,6 +78,7 @@ $routes->group('', ['filter' => 'masuk:admin,petugas'], static function ($routes
 $routes->group('', ['filter' => 'masuk:admin'], static function ($routes) {
     $routes->post('pemodalan/(:num)/putusan', 'Pemodalan::putusan/$1');
     $routes->post('pemodalan/(:num)/cairkan', 'Pemodalan::cairkan/$1');
+    $routes->post('pemodalan/(:num)/batal-sisa', 'Pemodalan::batalSisa/$1');
     $routes->post('pemodalan/(:num)/selesai', 'Pemodalan::selesai/$1');
     $routes->post('angsuran/(:num)/hapus', 'Pemodalan::hapusAngsuran/$1');
     $routes->post('petani/(:num)/hapus', 'Petani::hapus/$1');

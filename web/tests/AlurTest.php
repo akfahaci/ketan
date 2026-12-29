@@ -59,6 +59,14 @@ final class AlurTest extends CIUnitTestCase
         return $this->withSession($this->akun[$peran])->get($url);
     }
 
+    private function musim(int $lahan, int $petani, array $rencana = []): int
+    {
+        $id = $this->isi('musim', ['lahan_id' => $lahan, 'petani_id' => $petani, 'komoditas_id' => 1, 'tanggal_mulai' => date('Y-m-d', strtotime('-60 days'))]);
+        model(MusimModel::class)->simpanRencana($id, $rencana);
+
+        return $id;
+    }
+
     private function modal(array $d = []): int
     {
         return $this->isi('pemodalan', $d + ['petani_id' => $this->petaniA, 'sumber_id' => 1, 'skema' => 'Pinjaman', 'tujuan' => 'Benih', 'jumlah_diajukan' => 1_000_000, 'persen' => 6, 'tenor_bulan' => 6, 'tanggal_pengajuan' => '2026-01-01', 'status' => 'Diajukan']);
@@ -141,8 +149,13 @@ final class AlurTest extends CIUnitTestCase
     {
         $this->kirim('petani', 'panen/simpan', ['lahan_id' => $this->lahanB, 'komoditas_id' => 1, 'tanggal_panen' => '2026-05-01', 'luas_panen_ha' => '0,5', 'jumlah_kg' => '100']);
         $this->assertSame(0, $this->db->table('panen')->countAllResults());
-        $this->kirim('petani', 'pemodalan/simpan', ['petani_id' => $this->petaniB, 'sumber_id' => 1, 'skema' => 'Pinjaman', 'tujuan' => 'X', 'jumlah_diajukan' => '1.000.000', 'tenor_bulan' => '6', 'persen' => '0', 'status' => 'Dicairkan']);
-        $this->seeInDatabase('pemodalan', ['petani_id' => $this->petaniA, 'status' => 'Diajukan', 'jumlah_diajukan' => 1000000]);
+        $ajukan = ['petani_id' => $this->petaniB, 'sumber_id' => 1, 'skema' => 'Pinjaman', 'modal_3' => '1.000.000', 'tenor_bulan' => '6', 'persen' => '9', 'status' => 'Dicairkan'];
+        $this->kirim('petani', 'pemodalan/simpan', $ajukan)->assertRedirectTo('pemodalan/tambah');
+        foreach ([[$this->lahanB, $this->petaniB], [$this->lahanA, $this->petaniA]] as [$l, $p]) {
+            $m = $this->musim($l, $p, [3 => 1_000_000]);
+            $this->kirim('petani', 'pemodalan/simpan', ['musim_id' => $m] + $ajukan);
+        }
+        $this->seeInDatabase('pemodalan', ['petani_id' => $this->petaniA, 'musim_id' => $m, 'status' => 'Diajukan', 'jumlah_diajukan' => 1000000, 'persen' => 0]);
         $this->dontSeeInDatabase('pemodalan', ['petani_id' => $this->petaniB]);
     }
 
@@ -241,7 +254,7 @@ final class AlurTest extends CIUnitTestCase
         $this->assertSame(['Jan 2026', 'Feb 2026'], array_column($h['baris'], 'label'));
         $this->assertEqualsWithDelta(['panen' => 2, 'luas' => 1.5, 'ton' => 9, 'produktivitas' => 6, 'nilai' => 52000000], $h['total'], 0.0001);
 
-        $cair = ['status' => 'Dicairkan', 'jumlah_disetujui' => 1_000_000, 'tanggal_cair' => '2026-01-02', 'jatuh_tempo' => '2026-07-02'];
+        $cair = ['status' => 'Dicairkan', 'jumlah_disetujui' => 1_000_000, 'jumlah_cair' => 1_000_000, 'tanggal_cair' => '2026-01-02', 'jatuh_tempo' => '2026-07-02'];
         $a    = $this->modal($cair);
         foreach ([60_000, 200_000] as $n) {
             $this->isi('angsuran', ['pemodalan_id' => $a, 'tanggal' => '2026-02-01', 'jumlah' => $n, 'cara' => 'Tunai']);
@@ -380,7 +393,7 @@ final class AlurTest extends CIUnitTestCase
 
     public function testSemuaHalamanTerbuka(): void
     {
-        $id = $this->modal(['status' => 'Dicairkan', 'jumlah_disetujui' => 1_000_000, 'tanggal_cair' => '2026-01-02', 'jatuh_tempo' => '2026-07-02']);
+        $id = $this->modal(['status' => 'Dicairkan', 'jumlah_disetujui' => 1_000_000, 'jumlah_cair' => 1_000_000, 'tanggal_cair' => '2026-01-02', 'jatuh_tempo' => '2026-07-02']);
         foreach (['/', 'petani', 'petani/tambah', "petani/{$this->petaniA}", "petani/{$this->petaniA}/ubah", 'lahan', 'lahan/tambah', "lahan/{$this->lahanA}", 'panen', 'panen/tambah', 'pemodalan', 'pemodalan/tambah', "pemodalan/{$id}", 'pengguna', 'pengguna/tambah', 'riwayat', 'pembaruan', 'peta', 'laporan', 'musim', 'musim/tambah', "musim/tambah?lahan_id={$this->lahanA}", 'biaya', 'biaya/tambah', "biaya/tambah?lahan_id={$this->lahanA}", 'kegiatan', 'kegiatan/tambah', 'akun', 'acuan/kelompok', 'acuan/komoditas/1/ubah', 'acuan/sumber-modal/tambah'] as $u) {
             $this->buka('admin', $u)->assertStatus(200);
         }
@@ -441,6 +454,112 @@ final class AlurTest extends CIUnitTestCase
         $lain = (int) $this->db->table('musim')->where('lahan_id', $this->lahanB)->get()->getRow('id');
         $this->expectException(PageNotFoundException::class);
         $this->buka('petani', "musim/{$lain}");
+    }
+
+    public function testBiayaDanModalPerTahap(): void
+    {
+        $id = $this->musim($this->lahanA, $this->petaniA);
+        $this->buka('petani', "pemodalan/tambah?musim_id={$id}")->assertRedirectTo("musim/{$id}/rencana");
+        $this->kirim('petani', "musim/{$id}/rencana", ['rencana_2' => '1.500.000', 'rencana_3' => 'banyak'])->assertSessionHas('salah');
+        $this->kirim('petani', "musim/{$id}/rencana", ['rencana_2' => '1.500.000', 'rencana_3' => '1.000.000', 'rencana_4' => '']);
+        $this->seeInDatabase('musim', ['id' => $id, 'rencana_biaya' => 2_500_000]);
+        $this->buka('petani', "musim/{$id}/rencana")->assertSee('Rencana biaya');
+        $this->buka('petani', 'pemodalan/tambah')->assertSee('Kulon');
+        $this->buka('petani', "pemodalan/tambah?musim_id={$id}")->assertSee('Rp1.500.000');
+
+        // Biaya bertahap masuk ke tahapnya walau dicatat lebih awal, dan tidak memajukan musim.
+        $biaya = ['lahan_id' => $this->lahanA, 'tanggal' => date('Y-m-d', strtotime('-50 days')), 'jenis' => 'Pupuk', 'musim' => $id];
+        $this->kirim('petani', 'biaya/simpan', ['tahap' => '4', 'jumlah' => '300.000'] + $biaya)->assertRedirectTo("musim/{$id}");
+        $this->kirim('petani', 'biaya/simpan', ['tahap' => '', 'jumlah' => '200.000'] + $biaya);
+        $this->kirim('petani', 'biaya/simpan', ['tahap' => '9', 'jumlah' => '1'] + $biaya)->assertSessionHas('salah');
+        $isi = model(MusimModel::class)->isi(['id' => $id])['biayaTahap'];
+        $this->assertEquals([1 => 200_000, 0, 0, 300_000, 0, 0], $isi);
+
+        $ajukan = ['musim_id' => $id, 'sumber_id' => 1, 'skema' => 'Pinjaman', 'tenor_bulan' => '6', 'persen' => '6', 'tanggal_pengajuan' => date('Y-m-d')];
+        $this->kirim('petugas', 'pemodalan/simpan', $ajukan)->assertSessionHas('salah');
+        $this->kirim('petugas', 'pemodalan/simpan', ['modal_2' => '1.500.001'] + $ajukan)->assertSessionHas('salah');
+        $this->kirim('petugas', 'pemodalan/simpan', ['modal_4' => '1'] + $ajukan)->assertSessionHas('salah');
+        $this->assertSame(0, $this->db->table('pemodalan')->countAllResults());
+        $this->kirim('petugas', 'pemodalan/simpan', ['modal_2' => '1.500.000'] + $ajukan);
+        $m1 = (int) $this->db->table('pemodalan')->get()->getRow('id');
+        $this->seeInDatabase('pemodalan', ['id' => $m1, 'jumlah_diajukan' => 1_500_000, 'lahan_id' => $this->lahanA, 'petani_id' => $this->petaniA]);
+        $this->buka('petani', "pemodalan/{$m1}")->assertSee('Olah tanah');
+        $this->buka('petugas', "pemodalan/{$m1}/ubah")->assertSee('Rp1.500.000');
+        $this->buka('petani', "musim/{$id}")->assertSee('Modal diajukan Rp1.500.000');
+        $this->kirim('petani', "musim/{$id}/rencana", ['rencana_2' => '1.000.000'])->assertSessionHas('salah');
+        $this->kirim('petugas', 'pemodalan/simpan', ['modal_2' => '1'] + $ajukan)->assertSessionHas('salah');
+
+        // Disetujui sebagian membuka sisanya untuk diajukan lagi, dan ditolak membuka semuanya.
+        $this->kirim('petugas', 'pemodalan/simpan', ['id' => $m1, 'modal_2' => '1.200.000', 'modal_3' => '300.000'] + $ajukan);
+        $this->kirim('admin', "pemodalan/{$m1}/putusan", ['putusan' => 'setuju', 'setuju_2' => '600.000', 'setuju_3' => '150.000', 'persen' => '6', 'tenor_bulan' => '6']);
+        $this->seeInDatabase('pemodalan', ['id' => $m1, 'jumlah_disetujui' => 750_000, 'kewajiban' => 0]);
+        $this->assertSame([1 => 0, 600_000, 150_000, 0, 0, 0], model(MusimModel::class)->diajukan($id));
+        $this->db->table('pemodalan')->where('id', $m1)->update(['status' => 'Ditolak']);
+        $this->assertSame(0, array_sum(model(MusimModel::class)->diajukan($id)));
+
+        $this->kirim('admin', "musim/{$id}/hapus")->assertSessionHas('gagal');
+        $this->kirim('petugas', 'musim/simpan', ['id' => $id, 'lahan_id' => $this->lahanB, 'komoditas_id' => 1, 'tanggal_mulai' => date('Y-m-d', strtotime('-60 days'))])->assertSessionHas('salah');
+        $this->db->table('musim')->where('id', $id)->update(['tanggal_selesai' => date('Y-m-d')]);
+        $this->kirim('petugas', 'pemodalan/simpan', ['modal_3' => '1000'] + $ajukan)->assertRedirectTo('pemodalan/tambah');
+        $this->assertSame(1, $this->db->table('pemodalan')->countAllResults());
+
+        // Pengajuan lama tanpa musim tetap bisa dibuka dan diubah.
+        $lama = $this->modal();
+        $this->buka('petugas', "pemodalan/{$lama}")->assertSee('Benih');
+        $this->kirim('petugas', 'pemodalan/simpan', ['id' => $lama, 'petani_id' => $this->petaniA, 'tujuan' => 'Pupuk', 'jumlah_diajukan' => '2.000.000'] + $ajukan);
+        $this->seeInDatabase('pemodalan', ['id' => $lama, 'tujuan' => 'Pupuk', 'musim_id' => null]);
+    }
+
+    public function testPencairanBertahap(): void
+    {
+        $tgl   = date('Y-m-d', strtotime('-20 days'));
+        $musim = $this->musim($this->lahanA, $this->petaniA, [2 => 1_000_000, 3 => 500_000, 4 => 300_000]);
+        $buat  = function () use ($musim, $tgl): int {
+            $id = $this->modal(['musim_id' => $musim, 'lahan_id' => $this->lahanA, 'jumlah_diajukan' => 1_800_000, 'tanggal_pengajuan' => $tgl]);
+            foreach ([2 => 1_000_000, 3 => 500_000, 4 => 300_000] as $t => $j) {
+                $this->isi('pemodalan_tahap', ['pemodalan_id' => $id, 'tahap' => $t, 'jumlah' => $j]);
+            }
+            $this->kirim('admin', "pemodalan/{$id}/putusan", ['putusan' => 'setuju', 'setuju_2' => '1.000.001', 'persen' => '10', 'tenor_bulan' => '6'])->assertSessionHas('salah');
+            $this->kirim('admin', "pemodalan/{$id}/putusan", ['putusan' => 'setuju', 'setuju_2' => '1.000.000', 'setuju_3' => '500.000', 'setuju_4' => '300.000', 'persen' => '10', 'tenor_bulan' => '6']);
+
+            return $id;
+        };
+        $cair = fn (int $id, string $cara, array $d = []) => $this->kirim('admin', "pemodalan/{$id}/cairkan", $d + ['cara_cair' => $cara, 'tanggal_cair' => $tgl]);
+        $id   = $buat();
+        $this->buka('admin', "pemodalan/{$id}")->assertSee('Pencairan bertahap');
+        $cair($id, '3');
+        $this->assertSame('Disetujui', $this->statusModal($id));
+        $this->kirim('petugas', "pemodalan/{$id}/cairkan", ['cara_cair' => '2', 'tanggal_cair' => $tgl]);
+        $this->assertSame('Disetujui', $this->statusModal($id));
+        $cair($id, '2');
+        $cair($id, '2');
+        $this->seeInDatabase('pemodalan', ['id' => $id, 'status' => 'Dicairkan', 'jumlah_cair' => 1_000_000, 'kewajiban' => 1_100_000, 'jatuh_tempo' => tambahBulan($tgl, 6)]);
+
+        // Tahap berikutnya menunggu pelaksanaan di lahan.
+        $cair($id, '3');
+        $this->seeInDatabase('pemodalan', ['id' => $id, 'jumlah_cair' => 1_000_000]);
+        $this->buka('admin', "pemodalan/{$id}")->assertSee('cair sesudah tahap');
+        $this->isi('kegiatan', ['petani_id' => $this->petaniA, 'lahan_id' => $this->lahanA, 'tanggal' => $tgl, 'jenis' => 'Olah tanah', 'judul' => 'Bajak']);
+        $cair($id, '3', ['tanggal_cair' => date('Y-m-d', strtotime('-21 days'))])->assertSessionHas('salah');
+        $cair($id, '3');
+        $this->seeInDatabase('pemodalan', ['id' => $id, 'jumlah_cair' => 1_500_000, 'kewajiban' => 1_650_000]);
+
+        // Terbayar penuh belum lunas selama masih ada tahap yang belum cair.
+        $this->kirim('petugas', "pemodalan/{$id}/angsuran", ['jumlah' => '1.650.000', 'tanggal' => $tgl, 'cara' => 'Tunai']);
+        $this->assertSame('Dicairkan', $this->statusModal($id));
+        $this->kirim('petugas', "pemodalan/{$id}/batal-sisa");
+        $this->assertSame('Dicairkan', $this->statusModal($id));
+        $this->kirim('admin', "pemodalan/{$id}/batal-sisa");
+        $this->seeInDatabase('pemodalan', ['id' => $id, 'status' => 'Lunas', 'jumlah_disetujui' => 1_500_000]);
+
+        // Kebijakan khusus: sekaligus, wajib beralasan.
+        $lain = $buat();
+        $cair($lain, 'sekaligus')->assertSessionHas('salah');
+        $this->assertSame('Disetujui', $this->statusModal($lain));
+        $cair($lain, 'sekaligus', ['alasan_sekaligus' => 'Harga pupuk akan naik']);
+        $this->seeInDatabase('pemodalan', ['id' => $lain, 'status' => 'Dicairkan', 'jumlah_cair' => 1_800_000, 'kewajiban' => 1_980_000, 'alasan_sekaligus' => 'Harga pupuk akan naik']);
+        $this->buka('petani', "pemodalan/{$lain}")->assertSee('Harga pupuk akan naik');
+        $this->assertSame(0, $this->db->table('pemodalan_tahap')->where('pemodalan_id', $lain)->where('tanggal_cair', null)->countAllResults());
     }
 
     public function testAkunPetaniDariHalamanPetani(): void

@@ -33,7 +33,7 @@ class Biaya extends BaseController
 
     public function formulir(int $id = 0)
     {
-        $b     = $id ? $this->wajibAda(model(BiayaModel::class)->find($id)) : ['id' => 0, 'lahan_id' => $this->saring(['lahan_id'])['lahan_id'], 'tanggal' => date('Y-m-d')];
+        $b     = $id ? $this->wajibAda(model(BiayaModel::class)->find($id)) : ['id' => 0, 'tanggal' => date('Y-m-d')] + $this->saring(['lahan_id', 'tahap']);
         $lahan = model(LahanModel::class)->daftar($this->batasi([]))->find((int) old('lahan_id', $b['lahan_id']));
         if (! $id && $lahan) {
             $b += ['komoditas_id' => $lahan['komoditas_id']];
@@ -54,7 +54,7 @@ class Biaya extends BaseController
             return redirect()->to('biaya')->with('gagal', 'Catatan yang sudah tersimpan hanya bisa diubah petugas.');
         }
         $lama  = $id ? $this->wajibAda($model->find($id)) : null;
-        $data  = $this->ambil(['lahan_id', 'komoditas_id', 'tanggal', 'jenis', 'catatan'], ['jumlah']);
+        $data  = $this->ambil(['lahan_id', 'komoditas_id', 'tanggal', 'jenis', 'tahap', 'catatan'], ['jumlah']);
         $lahan = $data['lahan_id'] ? model(LahanModel::class)->find((int) $data['lahan_id']) : null;
         if (! $lahan || ! $this->milikSaya((int) $lahan['petani_id'])) {
             return $this->salah(['lahan_id' => 'Pilih lahan dari daftar.']);
@@ -70,7 +70,7 @@ class Biaya extends BaseController
         }
         $this->tempelFoto($foto, 'biaya', $baru);
         // Biaya biasanya dicatat beberapa sekaligus, jadi ada tombol untuk langsung ke catatan berikutnya.
-        $ke = $this->request->getPost('lagi') ? 'biaya/tambah?lahan_id=' . $lahan['id'] . (($m = (int) $this->request->getPost('musim')) ? '&musim=' . $m : '') : $this->atauMusim('biaya');
+        $ke = $this->request->getPost('lagi') ? 'biaya/tambah?lahan_id=' . $lahan['id'] . (($m = (int) $this->request->getPost('musim')) ? '&musim=' . $m . '&tahap=' . (int) $data['tahap'] : '') : $this->atauMusim('biaya');
 
         return redirect()->to($ke)->with('sukses', 'Biaya ' . mb_strtolower($data['jenis']) . ' tersimpan.');
     }

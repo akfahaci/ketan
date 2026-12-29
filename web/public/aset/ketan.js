@@ -20,6 +20,11 @@
   };
   $$('[data-angka]').forEach((el) => { el.addEventListener('input', () => bacakan(el)); bacakan(el); });
 
+  $$('[data-hitung]').forEach((g) => {
+    const isi = $$('[data-angka=rp]', g), hitung = () => { g.querySelector('[data-total]').textContent = satuan.rp(isi.reduce((n, el) => n + (baca(el.value) || 0), 0)); };
+    g.addEventListener('input', hitung); hitung();
+  });
+
   $$('[data-kirim]').forEach((el) => el.addEventListener('change', () => el.form.submit()));
 
   // Kelompok menu yang ditutup tetap tertutup di halaman berikutnya, kecuali berisi halaman yang sedang dibuka.

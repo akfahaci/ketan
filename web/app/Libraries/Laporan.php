@@ -67,7 +67,7 @@ class Laporan
                 UNION ALL SELECT lahan_id, petani_id, komoditas_id, tanggal, 0, jumlah FROM biaya WHERE tanggal BETWEEN ? AND ?) t
             JOIN lahan l ON l.id = t.lahan_id JOIN petani p ON p.id = t.petani_id LEFT JOIN komoditas k ON k.id = t.komoditas_id LEFT JOIN kelompok_tani g ON g.id = p.kelompok_id WHERE 1 = 1',
         'pemodalan' => "COUNT(*) AS pengajuan, SUM(m.jumlah_diajukan) AS diajukan,
-                SUM(CASE WHEN m.tanggal_cair IS NOT NULL THEN m.jumlah_disetujui ELSE 0 END) AS dicairkan, COALESCE(SUM(a.jumlah), 0) AS terbayar,
+                SUM(CASE WHEN m.tanggal_cair IS NOT NULL THEN m.jumlah_cair ELSE 0 END) AS dicairkan, COALESCE(SUM(a.jumlah), 0) AS terbayar,
                 SUM(CASE WHEN m.skema = 'Pinjaman' AND m.status = 'Dicairkan' THEN m.kewajiban - COALESCE(a.jumlah, 0) ELSE 0 END) AS sisa,
                 SUM(m.status = 'Dicairkan' AND m.skema <> 'Hibah' AND m.jatuh_tempo < ?) AS lewat
             FROM pemodalan m JOIN petani p ON p.id = m.petani_id JOIN sumber_modal s ON s.id = m.sumber_id

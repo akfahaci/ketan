@@ -1,4 +1,5 @@
-- Dasbor sekarang menyambut nama pengguna, lengkap dengan hari, tanggal, dan ringkasan musim tanam yang berjalan.
-- Menu baru Musim tanam menampilkan pelaksanaan pertanian di setiap lahan dari perencanaan, olah tanah, tanam, perawatan, panen, sampai pascapanen.
-- Rencana tanam, panen, hasil, dan biaya bisa diisi, lalu dibandingkan dengan kenyataannya.
-- Catatan kegiatan, panen, dan biaya yang sudah ada tetap tersimpan. Tekan Susun dari catatan di menu Musim tanam untuk memasukkannya ke musim terakhir setiap lahan.
+- Setiap tahap musim tanam sekarang punya rencana biaya dan biaya yang sudah terpakai. Saat mencatat biaya, tahapnya bisa dipilih.
+- Modal diajukan dari musim tanam menurut rencana biaya tahapnya. Bisa untuk beberapa tahap sekaligus atau satu per satu.
+- Modal dicairkan bertahap mengikuti pelaksanaan di lahan. Admin bisa mencairkan sekaligus sebagai kebijakan khusus, dengan alasan yang tercatat.
+- Jatuh tempo dihitung dari pencairan pertama, dan kewajiban pinjaman dari uang yang sudah cair.
+- Pemodalan dan biaya yang sudah ada tetap berlaku seperti sebelumnya.

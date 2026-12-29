@@ -9,7 +9,8 @@
         <?= isian('jenis', 'Jenis biaya', $b['jenis'] ?? '', ['wajib' => true, 'kolom' => 'col-md-4', 'pilihan' => pilihan(\App\Models\BiayaModel::JENIS)]) ?>
         <?= isian('jumlah', 'Jumlah (Rp)', untukIsian($b['jumlah'] ?? null, 0), ['wajib' => true, 'kolom' => 'col-md-4', 'angka' => 'rp']) ?>
         <?= isian('tanggal', 'Tanggal', $b['tanggal'], ['tipe' => 'date', 'wajib' => true, 'kolom' => 'col-md-4', 'atribut' => 'max="' . date('Y-m-d') . '"']) ?>
-        <?= isian('catatan', 'Catatan', $b['catatan'] ?? '', ['kolom' => 'col-12', 'atribut' => 'maxlength="200" placeholder="Misalnya: urea 3 sak"']) ?>
+        <?= isian('tahap', 'Tahap pertanian', $b['tahap'] ?? '', ['pilihan' => \App\Models\MusimModel::TAHAP, 'kosong' => 'Menurut tanggalnya']) ?>
+        <?= isian('catatan', 'Catatan', $b['catatan'] ?? '', [ 'atribut' => 'maxlength="200" placeholder="Misalnya: urea 3 sak"']) ?>
         <?= view('foto/isian', ['ada' => $foto]) ?>
     </div></div>
     <?= view('bagian/tombol', ['batal' => 'biaya', 'lagi' => ! $b['id']]) ?>

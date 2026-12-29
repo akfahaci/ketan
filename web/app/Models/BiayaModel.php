@@ -7,7 +7,7 @@ class BiayaModel extends ModelDasar
     public const JENIS = ['Benih', 'Pupuk', 'Pestisida', 'Tenaga kerja', 'Alat dan mesin', 'Pengairan', 'Sewa lahan', 'Angkutan', 'Lainnya'];
 
     protected $table         = 'biaya';
-    protected $allowedFields = ['lahan_id', 'petani_id', 'komoditas_id', 'tanggal', 'jenis', 'jumlah', 'catatan'];
+    protected $allowedFields = ['lahan_id', 'petani_id', 'komoditas_id', 'tanggal', 'jenis', 'tahap', 'jumlah', 'catatan'];
 
     protected function initialize(): void
     {
@@ -17,6 +17,7 @@ class BiayaModel extends ModelDasar
             'komoditas_id' => ['Komoditas', 'permit_empty|is_not_unique[komoditas.id]'],
             'tanggal'      => ['Tanggal', 'required|valid_date[Y-m-d]|tidakMasaDepan'],
             'jenis'        => ['Jenis biaya', 'required|in_list[' . implode(',', self::JENIS) . ']'],
+            'tahap'        => ['Tahap pertanian', 'permit_empty|in_list[1,2,3,4,5,6]'],
             'jumlah'       => ['Jumlah', 'required|is_natural_no_zero|less_than_equal_to[100000000000]'],
             'catatan'      => ['Catatan', 'permit_empty|max_length[200]'],
         ]);

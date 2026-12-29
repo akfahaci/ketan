@@ -61,7 +61,7 @@ class Contoh extends Seeder
                     + ($status === 'Diajukan' ? [] : ['tanggal_putusan' => $hari($lama + 5)])
                     + ($status === 'Ditolak' ? ['catatan_putusan' => 'Berkas kelompok belum lengkap.'] : [])
                     + (in_array($status, ['Disetujui', 'Dicairkan'], true) ? ['jumlah_disetujui' => $jumlah] : [])
-                    + ($status === 'Dicairkan' ? ['tanggal_cair' => $hari($lama), 'jatuh_tempo' => tambahBulan($hari($lama), $tenor)] : []));
+                    + ($status === 'Dicairkan' ? ['jumlah_cair' => $jumlah, 'tanggal_cair' => $hari($lama), 'jatuh_tempo' => tambahBulan($hari($lama), $tenor)] : []));
                 if ($status === 'Dicairkan' && $skema !== 'Hibah') {
                     for ($b = 1; $b <= min(4, intdiv($lama, 30)); $b++) {
                         $tamb('angsuran', ['pemodalan_id' => $m, 'tanggal' => $hari($lama - $b * 30), 'jumlah' => round($jumlah / $tenor, -4), 'cara' => ['Transfer', 'Tunai'][$b % 2]]);
@@ -98,10 +98,27 @@ class Contoh extends Seeder
             if ($i % 2 || $mulai > date('Y-m-d')) {
                 continue;
             }
-            $tamb('musim', $milik + ['komoditas_id' => $h['komoditas_id'], 'tanggal_mulai' => $mulai, 'rencana_tanam' => $geser($mulai, 16), 'rencana_panen' => $geser($mulai, 124), 'target_kg' => round($h['kg'] * 1.05, -2), 'rencana_biaya' => 9_000_000]);
+            $mt = $tamb('musim', $milik + ['komoditas_id' => $h['komoditas_id'], 'tanggal_mulai' => $mulai, 'rencana_tanam' => $geser($mulai, 16), 'rencana_panen' => $geser($mulai, 124), 'target_kg' => round($h['kg'] * 1.05, -2), 'rencana_biaya' => 9_000_000]);
             foreach ([['Olah tanah', 9], ['Tanam', 16], ['Pemupukan', 32], ['Penyiangan', 45]] as [$jenis, $n]) {
                 if ($geser($mulai, $n) <= date('Y-m-d')) {
                     $tamb('kegiatan', $milik + ['tanggal' => $geser($mulai, $n), 'jenis' => $jenis, 'judul' => $jenis]);
+                }
+            }
+            // Rencana dan kenyataan biaya per tahap, lalu modal untuk olah tanah sampai perawatan.
+            $rencana = [1 => 1_000_000, 1_800_000, 1_500_000, 2_700_000, 1_400_000, 600_000];
+            foreach ($rencana as $t => $jumlah) {
+                $db->table('musim_rencana')->insert(['musim_id' => $mt, 'tahap' => $t, 'jumlah' => $jumlah]);
+            }
+            foreach ([['Alat dan mesin', 2, 9, 1_750_000], ['Benih', 3, 15, 620_000], ['Tenaga kerja', 3, 16, 950_000], ['Pupuk', 4, 32, 1_100_000]] as [$jenis, $t, $n, $jumlah]) {
+                if ($geser($mulai, $n) <= date('Y-m-d')) {
+                    $tamb('biaya', $milik + ['komoditas_id' => $h['komoditas_id'], 'tanggal' => $geser($mulai, $n), 'jenis' => $jenis, 'tahap' => $t, 'jumlah' => $jumlah]);
+                }
+            }
+            if ($i % 4 === 0) {
+                $m = $tamb('pemodalan', $milik + ['musim_id' => $mt, 'sumber_id' => $id('sumber_modal', 'Koperasi tani'), 'skema' => 'Pinjaman', 'tujuan' => 'Olah tanah, Tanam, Perawatan', 'jumlah_diajukan' => 6_000_000, 'persen' => 6, 'tenor_bulan' => 6, 'tanggal_pengajuan' => $mulai]
+                    + ($i % 8 ? ['status' => 'Diajukan'] : ['status' => 'Dicairkan', 'tanggal_putusan' => $mulai, 'jumlah_disetujui' => 6_000_000, 'jumlah_cair' => 1_800_000, 'tanggal_cair' => $mulai, 'jatuh_tempo' => tambahBulan($mulai, 6)]));
+                foreach ([2, 3, 4] as $t) {
+                    $db->table('pemodalan_tahap')->insert(['pemodalan_id' => $m, 'tahap' => $t, 'jumlah' => $rencana[$t]] + ($i % 8 ? [] : ['disetujui' => $rencana[$t], 'tanggal_cair' => $t === 2 ? $mulai : null]));
                 }
             }
         }

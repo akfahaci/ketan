@@ -104,7 +104,7 @@ class MusimModel extends ModelDasar
     /**
      * Semua catatan dalam musim ini, dikelompokkan per tahap.
      *
-     * @return array{tahap: array<int, list<array>>, kg: float, nilai: float, biaya: float, terakhir: ?string}
+     * @return array{tahap: array<int, list<array>>, kg: float, nilai: float, biaya: float, biayaTahap: array<int, float>, terakhir: ?string}
      */
     public function isi(array $m): array
     {
@@ -113,7 +113,7 @@ class MusimModel extends ModelDasar
                 FROM {$tabel} x {$gabung} JOIN musim ON musim.id = ? WHERE " . self::dalam('x', $tanggal), [$m['id']])->getResultArray();
         };
         $semua = [];
-        $hasil = ['tahap' => array_fill_keys(array_keys(self::TAHAP), []), 'kg' => 0.0, 'nilai' => 0.0, 'biaya' => 0.0, 'terakhir' => null];
+        $hasil = ['tahap' => array_fill_keys(array_keys(self::TAHAP), []), 'kg' => 0.0, 'nilai' => 0.0, 'biaya' => 0.0, 'biayaTahap' => array_fill_keys(array_keys(self::TAHAP), 0.0), 'terakhir' => null];
         foreach ($ambil('kegiatan', 'tanggal', 'x.judul, x.jenis') as $k) {
             $semua[] = ['sumber' => 'kegiatan', 'ket' => $k['jenis'], 't' => self::KEGIATAN[$k['jenis']] ?? null] + $k;
         }
@@ -122,21 +122,56 @@ class MusimModel extends ModelDasar
             $hasil['kg']    += (float) $h['jumlah_kg'];
             $hasil['nilai'] += (float) $h['nilai'];
         }
-        foreach ($ambil('biaya', 'tanggal', 'x.jenis, x.jumlah') as $b) {
+        foreach ($ambil('biaya', 'tanggal', 'x.jenis, x.jumlah, x.tahap') as $b) {
             $semua[]         = ['sumber' => 'biaya', 'judul' => 'Biaya ' . mb_strtolower($b['jenis']), 'ket' => rupiah($b['jumlah']), 't' => null] + $b;
             $hasil['biaya'] += (float) $b['jumlah'];
         }
 
-        // Biaya dan kegiatan umum mengikuti tahap yang sedang berjalan pada tanggalnya.
+        // Biaya tanpa tahap dan kegiatan umum mengikuti tahap yang sedang berjalan pada tanggalnya.
         usort($semua, static fn ($a, $b) => [$a['tanggal'], $a['t'] === null, $a['id']] <=> [$b['tanggal'], $b['t'] === null, $b['id']]);
         $kini = 1;
         foreach ($semua as $c) {
             $kini                    = max($kini, $c['t'] ?? 1);
-            $hasil['tahap'][$c['t'] ?? $kini][] = $c;
+            $t                       = $c['t'] ?? (int) ($c['tahap'] ?? 0) ?: $kini;
+            $hasil['tahap'][$t][]    = $c;
             $hasil['terakhir']       = $c['tanggal'];
+            if ($c['sumber'] === 'biaya') {
+                $hasil['biayaTahap'][$t] += (float) $c['jumlah'];
+            }
         }
 
         return $hasil;
+    }
+
+    private function perTahap(string $sql, array $ikat): array
+    {
+        return array_replace(array_fill_keys(array_keys(self::TAHAP), 0), array_map('intval', array_column($this->db->query($sql, $ikat)->getResultArray(), 'jumlah', 'tahap')));
+    }
+
+    /** @return array<int, int> rencana biaya setiap tahap */
+    public function rencana(int $id): array
+    {
+        return $this->perTahap('SELECT tahap, jumlah FROM musim_rencana WHERE musim_id = ?', [$id]);
+    }
+
+    /**
+     * Modal yang sudah diajukan di setiap tahap. Sesudah diputuskan yang dihitung jumlah disetujuinya,
+     * dan pengajuan yang ditolak tidak dihitung.
+     *
+     * @return array<int, int>
+     */
+    public function diajukan(int $id, int $kecuali = 0): array
+    {
+        return $this->perTahap("SELECT t.tahap, SUM(COALESCE(t.disetujui, t.jumlah)) AS jumlah
+            FROM pemodalan_tahap t JOIN pemodalan m ON m.id = t.pemodalan_id WHERE m.musim_id = ? AND m.id <> ? AND m.status <> 'Ditolak' GROUP BY t.tahap", [$id, $kecuali]);
+    }
+
+    public function simpanRencana(int $id, array $rencana): void
+    {
+        $this->db->table('musim_rencana')->where('musim_id', $id)->delete();
+        foreach (array_filter($rencana) as $t => $jumlah) {
+            $this->db->table('musim_rencana')->insert(['musim_id' => $id, 'tahap' => $t, 'jumlah' => $jumlah]);
+        }
     }
 
     /**

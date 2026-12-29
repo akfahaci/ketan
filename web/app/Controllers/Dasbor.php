@@ -11,7 +11,7 @@ class Dasbor extends BaseController
     public function index()
     {
         // Berkas versi baru yang disalin tanpa menu Pembaruan belum memutakhirkan basis datanya.
-        if (! db_connect()->tableExists('musim')) {
+        if (! db_connect()->tableExists('musim_rencana')) {
             service('migrations')->setNamespace('App')->latest();
         }
         $tahun = (int) $this->saring(['tahun'])['tahun'];
