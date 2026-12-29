@@ -362,6 +362,23 @@ final class AlurTest extends CIUnitTestCase
         $this->buka('admin', 'pemodalan?status=Lewat+jatuh+tempo')->assertSee('Ani');
     }
 
+    public function testAkunPetaniDariHalamanPetani(): void
+    {
+        $this->buka('petugas', "petani/{$this->petaniB}")->assertDontSee('Akun petani');
+        $this->buka('admin', "petani/{$this->petaniB}")->assertSee('Buat akun');
+        $isi = $this->buka('admin', "pengguna/tambah?petani_id={$this->petaniB}");
+        $isi->assertSee('Buat akun petani');
+        $isi->assertSee('value="Budi"');
+        $d = ['nama' => 'Budi', 'email' => 'Budi@contoh.id', 'peran' => 'petani', 'petani_id' => $this->petaniB, 'aktif' => '1', 'sandi' => 'rahasia-456', 'sandi_ulang' => 'rahasia-456'];
+        $this->kirim('petugas', 'pengguna/simpan', $d);
+        $this->dontSeeInDatabase('pengguna', ['email' => 'budi@contoh.id']);
+        $this->kirim('admin', 'pengguna/simpan', $d)->assertRedirectTo("petani/{$this->petaniB}");
+        $this->seeInDatabase('pengguna', ['email' => 'budi@contoh.id', 'peran' => 'petani', 'petani_id' => $this->petaniB]);
+        $this->buka('admin', "petani/{$this->petaniB}")->assertSee('budi@contoh.id');
+        $this->buka('admin', "pengguna/tambah?petani_id={$this->petaniB}")->assertRedirect();
+        $this->withSession([])->post('masuk', ['email' => 'budi@contoh.id', 'sandi' => 'rahasia-456'])->assertSessionHas('saya');
+    }
+
     public function testAlamatIkutHpHanyaDiJaringanLokal(): void
     {
         $alamat = static function (string $dasar, string $host): string {

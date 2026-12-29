@@ -17,9 +17,17 @@ class Pengguna extends BaseController
     public function formulir(int $id = 0)
     {
         $u = $id ? $this->wajibAda(model(PenggunaModel::class)->find($id), '') : ['id' => 0, 'peran' => 'petugas', 'petani_id' => null, 'aktif' => 1];
-        $p = model(PetaniModel::class)->find((int) old('petani_id', $u['petani_id']));
+        // Dibuka dari halaman petani: akunnya langsung tertaut ke petani itu.
+        $untuk = $id ? 0 : (int) $this->saring(['petani_id'])['petani_id'];
+        if ($untuk && $ada = model(PenggunaModel::class)->where('petani_id', $untuk)->first()) {
+            return redirect()->to("pengguna/{$ada['id']}/ubah");
+        }
+        $p = model(PetaniModel::class)->find((int) old('petani_id', $u['petani_id'] ?? $untuk));
+        if ($untuk && $p) {
+            $u = ['nama' => $p['nama'], 'peran' => 'petani', 'petani_id' => $p['id']] + $u;
+        }
 
-        return view('pengguna/formulir', ['judul' => $id ? 'Ubah pengguna' : 'Tambah pengguna', 'u' => $u, 'petani' => $p ? [$p['id'] => $p['nama'] . ' (' . $p['desa'] . ')'] : []]);
+        return view('pengguna/formulir', ['judul' => $id ? 'Ubah pengguna' : ($untuk && $p ? 'Buat akun petani' : 'Tambah pengguna'), 'u' => $u, 'petani' => $p ? [$p['id'] => $p['nama'] . ' (' . $p['desa'] . ')'] : []]);
     }
 
     public function simpan()
@@ -47,6 +55,10 @@ class Pengguna extends BaseController
         }
         if ($id === saya('id')) {
             session()->set('saya', \App\Filters\MasukFilter::ringkas($model->find($id)));
+        }
+
+        if (! $id && $data['petani_id']) {
+            return redirect()->to("petani/{$data['petani_id']}")->with('sukses', "Akun sudah dibuat. {$data['nama']} bisa masuk dengan email {$data['email']} dan kata sandi yang tadi Anda isi.");
         }
 
         return redirect()->to('pengguna')->with('sukses', 'Pengguna tersimpan.');

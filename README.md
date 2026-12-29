@@ -61,6 +61,10 @@ Jalankan `composer install` di folder `web`, lalu salin `lokal/env-lokal.txt` me
 | Laporan laba rugi | miliknya sendiri | semua | semua |
 | Laporan lain | | ya | ya |
 
+## Akun petani
+
+Sebagai admin, buka halaman seorang petani, lalu pilih **Buat akun**. Isi email dan kata sandinya, lalu berikan keduanya kepada petani itu. Kata sandi bisa diganti petani di menu Akun saya, atau oleh admin dari halaman yang sama.
+
 ## Peta dan laporan
 
 - **Peta lahan** hanya menampilkan lahan yang punya titik. Isi titiknya di Ubah lahan, dengan mengetuk peta atau tombol Pakai lokasi HP saya. Gambar peta diambil dari OpenStreetMap, jadi perlu internet.

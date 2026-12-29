@@ -1,1 +1,1 @@
-- KETAN di komputer sendiri bisa dibuka dari HP di Wi-Fi yang sama. Tutup jendela KETAN, lalu jalankan `jalankan-ketan-hp.bat`. Alamat server untuk HP tampil di jendela itu.
+- Akun petani bisa dibuat langsung dari halaman petaninya, sudah tertaut ke datanya. Admin juga melihat di sana apakah petani itu sudah punya akun dan kapan terakhir masuk.

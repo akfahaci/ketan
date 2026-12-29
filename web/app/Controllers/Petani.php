@@ -7,6 +7,7 @@ use App\Models\KegiatanModel;
 use App\Models\LahanModel;
 use App\Models\PanenModel;
 use App\Models\PemodalanModel;
+use App\Models\PenggunaModel;
 use App\Models\PetaniModel;
 
 class Petani extends BaseController
@@ -42,6 +43,7 @@ class Petani extends BaseController
             'lahan' => model(LahanModel::class)->daftar(['petani_id' => $id])->findAll(),
             'panen' => model(PanenModel::class)->daftar(['petani_id' => $id])->findAll(10),
             'modal' => model(PemodalanModel::class)->daftar(['petani_id' => $id])->findAll(),
+            'akun'  => saya('peran') === 'admin' ? model(PenggunaModel::class)->where('petani_id', $id)->first() : null,
             'kegiatan' => model(KegiatanModel::class)->daftar(['petani_id' => $id])->findAll(3),
             'total' => db_connect()->table('panen')->select('COALESCE(SUM(jumlah_kg), 0) AS kg, COALESCE(SUM(nilai), 0) AS nilai')->where('petani_id', $id)->get()->getRowArray(),
         ]);

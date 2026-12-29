@@ -13,7 +13,12 @@
                 <dt><?= $k ?></dt><dd><?= $k === 'Nomor HP' && $v ? '<a href="tel:' . esc(preg_replace('/[^0-9+]/', '', $v), 'attr') . '">' . esc($v) . '</a>' : nl2br(esc($v ?: '-')) ?></dd>
             <?php endforeach ?>
         </dl></div>
-    </div></div>
+    </div>
+    <?php if (saya('peran') === 'admin'): ?><div class="card mt-3">
+        <div class="card-header"><h2 class="card-title">Akun petani</h2><?php if ($akun): ?><div class="card-actions"><?= lencana($akun['aktif'] ? 'Aktif' : 'Nonaktif') ?></div><?php endif ?></div>
+        <div class="card-body"><?php if ($akun): ?><dl class="rincian"><dt>Email</dt><dd><?= esc($akun['email']) ?></dd><dt>Terakhir masuk</dt><dd><?= $akun['masuk_terakhir'] ? tanggal($akun['masuk_terakhir']) : 'Belum pernah' ?></dd></dl><a class="btn mt-3" href="<?= site_url("pengguna/{$akun['id']}/ubah") ?>">Ubah akun atau kata sandi</a>
+        <?php else: ?><p class="text-secondary">Petani ini belum bisa masuk ke KETAN. Dengan akun, ia melihat dan mencatat datanya sendiri.</p><a class="btn btn-primary" href="<?= site_url('pengguna/tambah?petani_id=' . $p['id']) ?>"><?= ikon('plus') ?>Buat akun</a><?php endif ?></div>
+    </div><?php endif ?></div>
     <div class="col-lg-8"><div class="row row-cards">
         <div class="col-6"><div class="card ringkas"><div class="card-body"><div class="text-secondary"><?= ikon('basket') ?>Total hasil panen</div><div class="nilai"><?= berat($total['kg']) ?></div></div></div></div>
         <div class="col-6"><div class="card ringkas"><div class="card-body"><div class="text-secondary"><?= ikon('cash') ?>Total nilai panen</div><div class="nilai"><?= rupiah($total['nilai']) ?></div></div></div></div>
