@@ -1,0 +1,2 @@
+<?php /** Garis tahap ringkas untuk satu musim. */ use App\Models\MusimModel; $t = (int) $m['tahap']; $selesai = $t === MusimModel::SELESAI ?>
+<span class="langkah" role="img" aria-label="<?= $selesai ? 'Selesai' : 'Tahap ' . $t . ' dari 6: ' . MusimModel::TAHAP[$t] ?>"><?php foreach (MusimModel::TAHAP as $i => $n): ?><i class="<?= $i < $t ? 'lewat' : ($i === $t ? 'kini' : '') ?>"></i><?php endforeach ?></span>

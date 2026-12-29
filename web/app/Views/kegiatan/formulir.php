@@ -2,7 +2,7 @@
 <?= $this->extend('kerangka') ?>
 <?= $this->section('isi') ?>
 <form class="card" method="post" action="<?= site_url('kegiatan/simpan') ?>" enctype="multipart/form-data">
-    <div class="card-body"><?= csrf_field() ?><input type="hidden" name="id" value="<?= $k['id'] ?: '' ?>"><div class="row g-3">
+    <div class="card-body"><?= csrf_field() ?><?= view('musim/asal') ?><input type="hidden" name="id" value="<?= $k['id'] ?: '' ?>"><div class="row g-3">
         <?= isian('judul', 'Nama kegiatan', $k['judul'] ?? '', ['wajib' => true, 'atribut' => 'maxlength="120" placeholder="Misalnya: Tanam serempak musim hujan"']) ?>
         <?= isian('jenis', 'Jenis kegiatan', $k['jenis'] ?? '', ['wajib' => true, 'kolom' => 'col-md-3', 'pilihan' => pilihan(\App\Models\KegiatanModel::JENIS)]) ?>
         <?= isian('tanggal', 'Tanggal', $k['tanggal'], ['tipe' => 'date', 'wajib' => true, 'kolom' => 'col-md-3', 'atribut' => 'max="' . date('Y-m-d') . '"']) ?>

@@ -85,5 +85,25 @@ class Contoh extends Seeder
                 $tamb('biaya', ['lahan_id' => $h['lahan_id'], 'petani_id' => $h['petani_id'], 'komoditas_id' => $h['komoditas_id'], 'tanggal' => date('Y-m-d', strtotime("{$h['tanggal_panen']} -{$mundur} days")), 'jenis' => $jenis, 'jumlah' => round($h['nilai'] * $persen * mt_rand(60, 210) / 10000, -4), 'catatan' => $ket]);
             }
         }
+
+        // Musim tanam: yang terakhir panen sudah selesai, dan separuh lahan sudah memulai musim berikutnya.
+        $geser = static fn (string $t, int $n) => date('Y-m-d', strtotime("{$t} {$n} days"));
+        foreach ($db->query('SELECT lahan_id, petani_id, komoditas_id, MAX(tanggal_panen) AS t, MAX(jumlah_kg) AS kg FROM panen GROUP BY lahan_id, petani_id, komoditas_id ORDER BY lahan_id')->getResultArray() as $i => $h) {
+            $milik = ['lahan_id' => $h['lahan_id'], 'petani_id' => $h['petani_id']];
+            $tamb('musim', $milik + ['komoditas_id' => $h['komoditas_id'], 'tanggal_mulai' => $geser($h['t'], -116), 'rencana_tanam' => $geser($h['t'], -108), 'rencana_panen' => $geser($h['t'], -2), 'target_kg' => round($h['kg'], -2), 'tanggal_selesai' => $geser($h['t'], 1)]);
+            foreach ([['Olah tanah', -109], ['Tanam', -108], ['Pemupukan', -85]] as [$jenis, $n]) {
+                $tamb('kegiatan', $milik + ['tanggal' => $geser($h['t'], $n), 'jenis' => $jenis, 'judul' => $jenis]);
+            }
+            $mulai = $geser($h['t'], 4);
+            if ($i % 2 || $mulai > date('Y-m-d')) {
+                continue;
+            }
+            $tamb('musim', $milik + ['komoditas_id' => $h['komoditas_id'], 'tanggal_mulai' => $mulai, 'rencana_tanam' => $geser($mulai, 16), 'rencana_panen' => $geser($mulai, 124), 'target_kg' => round($h['kg'] * 1.05, -2), 'rencana_biaya' => 9_000_000]);
+            foreach ([['Olah tanah', 9], ['Tanam', 16], ['Pemupukan', 32], ['Penyiangan', 45]] as [$jenis, $n]) {
+                if ($geser($mulai, $n) <= date('Y-m-d')) {
+                    $tamb('kegiatan', $milik + ['tanggal' => $geser($mulai, $n), 'jenis' => $jenis, 'judul' => $jenis]);
+                }
+            }
+        }
     }
 }

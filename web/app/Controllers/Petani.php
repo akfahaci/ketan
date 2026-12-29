@@ -70,6 +70,6 @@ class Petani extends BaseController
         $model = model(PetaniModel::class);
         $p     = $this->wajibAda($model->find($id), 'id');
 
-        return $this->buang($model, $id, 'petani', $p['nama'], 'Petani ini masih punya lahan, hasil panen, biaya, pemodalan, kegiatan, atau akun. Ubah statusnya menjadi Nonaktif bila sudah tidak bertani.', 'petani');
+        return $this->buang($model, $id, 'petani', $p['nama'], 'Petani ini masih punya lahan, musim tanam, hasil panen, biaya, pemodalan, kegiatan, atau akun. Ubah statusnya menjadi Nonaktif bila sudah tidak bertani.', 'petani');
     }
 }

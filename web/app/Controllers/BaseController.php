@@ -144,6 +144,14 @@ abstract class BaseController extends Controller
         return $hasil;
     }
 
+    /** Tujuan sesudah menyimpan: kembali ke musim tanam bila formulirnya dibuka dari sana. */
+    protected function atauMusim(string $bawaan): string
+    {
+        $musim = (int) $this->request->getPost('musim');
+
+        return $musim ? "musim/{$musim}" : $bawaan;
+    }
+
     protected function catat(string $aksi, string $objek, ?int $id, string $ket = ''): void
     {
         db_connect()->table('riwayat')->insert([

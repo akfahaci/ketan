@@ -70,7 +70,7 @@ class Biaya extends BaseController
         }
         $this->tempelFoto($foto, 'biaya', $baru);
         // Biaya biasanya dicatat beberapa sekaligus, jadi ada tombol untuk langsung ke catatan berikutnya.
-        $ke = $this->request->getPost('lagi') ? 'biaya/tambah?lahan_id=' . $lahan['id'] : 'biaya';
+        $ke = $this->request->getPost('lagi') ? 'biaya/tambah?lahan_id=' . $lahan['id'] . (($m = (int) $this->request->getPost('musim')) ? '&musim=' . $m : '') : $this->atauMusim('biaya');
 
         return redirect()->to($ke)->with('sukses', 'Biaya ' . mb_strtolower($data['jenis']) . ' tersimpan.');
     }

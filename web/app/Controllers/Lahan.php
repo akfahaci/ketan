@@ -6,6 +6,7 @@ use App\Libraries\KegiatanTani;
 use App\Models\AcuanModel;
 use App\Models\BiayaModel;
 use App\Models\LahanModel;
+use App\Models\MusimModel;
 use App\Models\PanenModel;
 use App\Models\PetaniModel;
 
@@ -39,7 +40,7 @@ class Lahan extends BaseController
     {
         $l = $this->wajibAda(model(LahanModel::class)->daftar([])->find($id));
 
-        return view('lahan/lihat', ['judul' => $l['nama'], 'l' => $l, 'panen' => model(PanenModel::class)->daftar(['lahan_id' => $id])->findAll(), 'kegiatan' => KegiatanTani::ambil(['lahan_id' => $id], 3), 'biaya' => model(BiayaModel::class)->daftar(['lahan_id' => $id])->findAll()]);
+        return view('lahan/lihat', ['judul' => $l['nama'], 'l' => $l, 'panen' => model(PanenModel::class)->daftar(['lahan_id' => $id])->findAll(), 'musim' => model(MusimModel::class)->daftar(['lahan_id' => $id])->findAll(3), 'kegiatan' => KegiatanTani::ambil(['lahan_id' => $id], 3), 'biaya' => model(BiayaModel::class)->daftar(['lahan_id' => $id])->findAll()]);
     }
 
     public function formulir(int $id = 0)
@@ -76,6 +77,6 @@ class Lahan extends BaseController
         $model = model(LahanModel::class);
         $l     = $this->wajibAda($model->find($id));
 
-        return $this->buang($model, $id, 'lahan', $l['nama'], 'Lahan ini masih dipakai di catatan panen, biaya, kegiatan, atau pemodalan, jadi tidak bisa dihapus.', 'lahan');
+        return $this->buang($model, $id, 'lahan', $l['nama'], 'Lahan ini masih dipakai di catatan musim tanam, panen, biaya, kegiatan, atau pemodalan, jadi tidak bisa dihapus.', 'lahan');
     }
 }

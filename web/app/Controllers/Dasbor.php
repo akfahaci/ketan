@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Models\MusimModel;
 use App\Models\PemodalanModel;
 use CodeIgniter\Database\BaseBuilder;
 
@@ -9,6 +10,10 @@ class Dasbor extends BaseController
 {
     public function index()
     {
+        // Berkas versi baru yang disalin tanpa menu Pembaruan belum memutakhirkan basis datanya.
+        if (! db_connect()->tableExists('musim')) {
+            service('migrations')->setNamespace('App')->latest();
+        }
         $tahun = (int) $this->saring(['tahun'])['tahun'];
         $tahun = $tahun >= 2000 && $tahun <= (int) date('Y') ? $tahun : (int) date('Y');
         $milik = $this->batasi([])['petani_id'] ?? null;
@@ -29,7 +34,12 @@ class Dasbor extends BaseController
 
         $modal = static fn (string $status) => model(PemodalanModel::class, false)->daftar(['petani_id' => $milik ?? '', 'status' => $status])->findAll(5);
 
+        $musim  = model(MusimModel::class)->daftar(['petani_id' => $milik ?? '', 'berjalan' => 1])->findAll();
+
         return view('dasbor', [
+            'musim'     => array_slice($musim, 0, 5), 'tahap' => array_replace(array_fill_keys(array_keys(MusimModel::TAHAP), 0), array_count_values(array_map('intval', array_column($musim, 'tahap')))),
+            'telat'     => count(array_filter($musim, [MusimModel::class, 'terlambat'])),
+            'baru'      => ! $musim && db_connect()->table('lahan')->countAllResults() === 0,
             'judul'     => 'Dasbor', 'tahun' => $tahun,
             'petani'    => $t('petani', 'id')->where('status', 'Aktif')->countAllResults(),
             'lahan'     => $t('lahan')->select('COUNT(*) AS n, COALESCE(SUM(luas_ha), 0) AS luas')->get()->getRowArray(),

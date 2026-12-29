@@ -48,6 +48,25 @@ function tanggal(?string $t): string
     return date('j ', $w) . $bulan[date('n', $w) - 1] . date(' Y', $w);
 }
 
+/** Salam menurut jam setempat. */
+function salam(?int $jam = null): string
+{
+    $jam ??= (int) date('G');
+
+    return 'Selamat ' . match (true) {
+        $jam >= 4 && $jam < 11  => 'pagi',
+        $jam >= 11 && $jam < 15 => 'siang',
+        $jam >= 15 && $jam < 18 => 'sore',
+        default                 => 'malam',
+    };
+}
+
+/** Senin, 29 Des 2026. */
+function hariTanggal(string $t): string
+{
+    return ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][date('w', strtotime($t))] . ', ' . tanggal($t);
+}
+
 /** 3201******0001: NIK ditampilkan sebagian di daftar. */
 function nikSamar(?string $nik): string
 {

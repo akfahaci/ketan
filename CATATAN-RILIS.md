@@ -1,3 +1,4 @@
-- Foto sekarang ditambahkan langsung di catatan kegiatannya: saat mencatat panen, biaya seperti pupuk dan benih, atau kegiatan lain. Foto juga bisa ditambah sesudahnya dengan membuka catatan itu.
-- Menu Dokumentasi kegiatan diganti menjadi Kegiatan tani, di kelompok Produksi. Isinya semua kegiatan berfoto per petani, kelompok tani, dan lahan.
-- Kegiatan dan foto yang sudah tersimpan tetap ada.
+- Dasbor sekarang menyambut nama pengguna, lengkap dengan hari, tanggal, dan ringkasan musim tanam yang berjalan.
+- Menu baru Musim tanam menampilkan pelaksanaan pertanian di setiap lahan dari perencanaan, olah tanah, tanam, perawatan, panen, sampai pascapanen.
+- Rencana tanam, panen, hasil, dan biaya bisa diisi, lalu dibandingkan dengan kenyataannya.
+- Catatan kegiatan, panen, dan biaya yang sudah ada tetap tersimpan. Tekan Susun dari catatan di menu Musim tanam untuk memasukkannya ke musim terakhir setiap lahan.

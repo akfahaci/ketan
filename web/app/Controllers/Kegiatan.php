@@ -67,7 +67,8 @@ class Kegiatan extends BaseController
 
     public function formulir(int $id = 0)
     {
-        $awal  = $this->saring(['petani_id', 'kelompok_id', 'lahan_id']);
+        $awal  = $this->saring(['petani_id', 'kelompok_id', 'lahan_id', 'jenis']);
+        $awal['judul'] = in_array($awal['jenis'], KegiatanModel::JENIS, true) ? $awal['jenis'] : '';
         $k     = $id ? $this->ada($id) : ['id' => 0, 'tanggal' => date('Y-m-d')] + $awal;
         $p     = model(PetaniModel::class)->find((int) old('petani_id', $k['petani_id']));
         $lahan = model(LahanModel::class)->daftar($this->batasi([]))->find((int) old('lahan_id', $k['lahan_id']));
@@ -116,7 +117,7 @@ class Kegiatan extends BaseController
         }
         $this->tempelFoto($foto, 'kegiatan', $baru);
 
-        return redirect()->to("kegiatan/{$baru}")->with('sukses', 'Kegiatan tersimpan' . ($foto ? ' dengan ' . count($foto) . ' foto baru.' : '.'));
+        return redirect()->to($this->atauMusim("kegiatan/{$baru}"))->with('sukses', 'Kegiatan tersimpan' . ($foto ? ' dengan ' . count($foto) . ' foto baru.' : '.'));
     }
 
     public function hapus(int $id)

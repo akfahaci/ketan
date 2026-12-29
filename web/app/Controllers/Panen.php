@@ -74,7 +74,7 @@ class Panen extends BaseController
         }
         $this->tempelFoto($foto, 'panen', $id);
 
-        return redirect()->to($foto ? "panen/{$id}" : 'panen')->with('sukses', 'Hasil panen tersimpan.');
+        return redirect()->to($this->atauMusim($foto ? "panen/{$id}" : 'panen'))->with('sukses', 'Hasil panen tersimpan.');
     }
 
     public function hapus(int $id)

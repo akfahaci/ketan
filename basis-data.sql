@@ -191,12 +191,33 @@ CREATE TABLE kegiatan_foto (
     CONSTRAINT fk_foto_kegiatan FOREIGN KEY (kegiatan_id) REFERENCES kegiatan (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+CREATE TABLE musim (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    lahan_id INT UNSIGNED NOT NULL,
+    petani_id INT UNSIGNED NOT NULL,
+    komoditas_id INT UNSIGNED NOT NULL,
+    tanggal_mulai DATE NOT NULL,
+    rencana_tanam DATE NULL,
+    rencana_panen DATE NULL,
+    target_kg DECIMAL(12,2) NULL,
+    rencana_biaya BIGINT UNSIGNED NULL,
+    tanggal_selesai DATE NULL,
+    catatan TEXT NULL,
+    created_at DATETIME NULL, updated_at DATETIME NULL,
+    KEY musim_lahan (lahan_id, tanggal_mulai),
+    CONSTRAINT fk_musim_lahan FOREIGN KEY (lahan_id) REFERENCES lahan (id),
+    CONSTRAINT fk_musim_petani FOREIGN KEY (petani_id) REFERENCES petani (id),
+    CONSTRAINT fk_musim_komoditas FOREIGN KEY (komoditas_id) REFERENCES komoditas (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 ALTER TABLE kegiatan_foto
     MODIFY kegiatan_id INT UNSIGNED NULL,
     ADD panen_id INT UNSIGNED NULL AFTER kegiatan_id,
     ADD biaya_id INT UNSIGNED NULL AFTER panen_id,
     ADD CONSTRAINT fk_foto_panen FOREIGN KEY (panen_id) REFERENCES panen (id) ON DELETE CASCADE,
     ADD CONSTRAINT fk_foto_biaya FOREIGN KEY (biaya_id) REFERENCES biaya (id) ON DELETE CASCADE;
+
+ALTER TABLE kegiatan MODIFY jenis ENUM('Perencanaan','Olah tanah','Penyemaian','Tanam','Pemupukan','Penyiangan','Pengendalian hama','Pengairan','Panen','Pascapanen','Penyuluhan','Pertemuan','Lainnya') NOT NULL;
 
 INSERT INTO komoditas (nama, kategori, created_at, updated_at) VALUES
     ('Padi', 'Tanaman pangan', NOW(), NOW()),
@@ -228,4 +249,5 @@ INSERT INTO migrations (version, class, `group`, namespace, time, batch) VALUES
     ('2026-12-29-000001', 'App\\Database\\Migrations\\TahapPertama', 'default', 'App', UNIX_TIMESTAMP(), 1),
     ('2026-12-29-000002', 'App\\Database\\Migrations\\Biaya', 'default', 'App', UNIX_TIMESTAMP(), 1),
     ('2026-12-29-000003', 'App\\Database\\Migrations\\Kegiatan', 'default', 'App', UNIX_TIMESTAMP(), 1),
-    ('2026-12-29-000004', 'App\\Database\\Migrations\\FotoPerCatatan', 'default', 'App', UNIX_TIMESTAMP(), 1);
+    ('2026-12-29-000004', 'App\\Database\\Migrations\\FotoPerCatatan', 'default', 'App', UNIX_TIMESTAMP(), 1),
+    ('2026-12-29-000005', 'App\\Database\\Migrations\\Musim', 'default', 'App', UNIX_TIMESTAMP(), 1);

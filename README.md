@@ -72,6 +72,15 @@ Sebagai admin, buka halaman seorang petani, lalu pilih **Buat akun**. Isi email 
 
 - **Laba rugi** adalah nilai panen dikurangi biaya yang dicatat di menu Biaya usaha tani. Panen tanpa harga jual belum dihitung. Modal, angsuran, dan jasa pinjaman tidak termasuk. Buka untuk satu petani dari halaman petaninya, atau untuk satu kelompok dari menu Kelompok tani.
 
+## Musim tanam
+
+- Satu musim tanam mencatat pelaksanaan di satu lahan lewat enam tahap: perencanaan, olah tanah, tanam, perawatan, panen, pascapanen, lalu selesai. Setiap lahan hanya punya satu musim yang berjalan.
+- Kegiatan, panen, dan biaya masuk ke musim menurut lahan, petani, dan tanggalnya, termasuk catatan lama. Tahap musim mengikuti kegiatan atau panen terjauh yang sudah dicatat; biaya saja tidak memajukan tahap.
+- Rencana berisi tanggal tanam, tanggal panen, target hasil, dan biaya, lalu dibandingkan dengan kenyataannya. Musim yang lewat dari rencana diberi tanda.
+- Tombol **Susun dari catatan** membuat musim terakhir setiap lahan dari catatan yang sudah ada. Tanggalnya perkiraan, jadi periksa sesudahnya.
+- Petani bisa memulai dan menyelesaikan musim di lahannya sendiri. Mengubah rencana dilakukan petugas atau admin, menghapus hanya admin. Menghapus musim tidak menghapus catatannya.
+- Dasbor menampilkan jumlah musim di setiap tahap dan lima yang paling dekat panennya.
+
 ## Kegiatan tani dan fotonya
 
 - Foto ditambahkan langsung saat mencatat panen, biaya, atau kegiatan lain seperti tanam, penyuluhan, dan rapat. Setiap catatan memuat paling banyak 12 foto. Untuk menambah foto sesudahnya, buka catatannya lewat tanggal di daftar.

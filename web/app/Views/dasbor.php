@@ -5,7 +5,18 @@
 <a class="btn btn-primary" href="<?= site_url('panen/tambah') ?>"><?= ikon('plus') ?>Catat panen</a>
 <?= $this->endSection() ?>
 <?= $this->section('isi') ?>
+<?php $jalan = array_sum($tahap) ?>
+<section class="sambutan">
+    <h2><?= salam() ?>, <?= esc(saya('nama')) ?></h2>
+    <p>Selamat datang di KETAN. <?= hariTanggal(date('Y-m-d')) ?>.</p>
+    <p><?php if ($jalan): ?><?= $staf ? 'Saat ini ada' : 'Anda punya' ?> <a href="<?= site_url('musim') ?>"><?= $jalan ?> musim tanam berjalan</a><?= $telat ? ', ' . $telat . ' di antaranya lewat dari rencana' : '' ?>.<?php elseif ($baru && $staf): ?>Mulai dengan <a href="<?= site_url('petani/tambah') ?>">menambah petani</a>, lalu lahannya.<?php else: ?>Belum ada musim tanam berjalan. <a href="<?= site_url('musim/tambah') ?>">Mulai musim tanam</a>.<?php endif ?><?php if ($staf && $menunggu): ?> <a href="<?= site_url('pemodalan?status=Diajukan') ?>">Pengajuan modal</a> menunggu putusan.<?php endif ?></p>
+</section>
 <div class="row row-cards">
+    <div class="col-12"><div class="card">
+        <div class="card-header"><h2 class="card-title">Pelaksanaan pertanian</h2><div class="card-actions"><a href="<?= site_url('musim') ?>">Lihat semua</a></div></div>
+        <ol class="tahap"><?php foreach (\App\Models\MusimModel::TAHAP as $i => $n): ?><li><a href="<?= site_url('musim?tahap=' . $i) ?>"<?= $tahap[$i] ? '' : ' class="kosong"' ?>><b><?= $tahap[$i] ?></b><span><?= $n ?></span></a></li><?php endforeach ?></ol>
+        <?php if ($musim): ?><?= view('musim/baris', ['data' => $musim]) ?><?php else: ?><div class="card-body text-secondary">Belum ada musim tanam berjalan. Buka <a href="<?= site_url('musim') ?>">Musim tanam</a> untuk memulai atau menyusunnya dari catatan yang sudah ada.</div><?php endif ?>
+    </div></div>
     <?php foreach ([
         $staf ? ['petani?status=Aktif', 'users', desimal($petani, 0), 'Petani aktif', ''] : null,
         ['lahan', 'map-2', desimal($lahan['luas']) . ' ha', 'Luas lahan', desimal($lahan['n'], 0) . ' lahan'],

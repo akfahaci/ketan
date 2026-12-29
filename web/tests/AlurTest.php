@@ -3,6 +3,7 @@
 use App\Filters\MasukFilter;
 use App\Libraries\Foto;
 use App\Libraries\Laporan;
+use App\Models\MusimModel;
 use App\Models\PenggunaModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -73,6 +74,8 @@ final class AlurTest extends CIUnitTestCase
         foreach (['1.500.000' => '1500000', '0,75' => '0.75', '0.75' => '0.75', '1.250,5' => '1250.5', '12.5' => '12.5', '4050' => '4050', 'Rp 6.700' => '6700', '' => null, 'abc' => 'abc', '1,2,3' => '1,2,3'] as $tulis => $harap) {
             $this->assertSame($harap, bacaAngka((string) $tulis), (string) $tulis);
         }
+        $this->assertSame(['Selamat malam', 'Selamat pagi', 'Selamat siang', 'Selamat sore', 'Selamat malam'], array_map('salam', [3, 4, 11, 15, 18]));
+        $this->assertSame('Selasa, 29 Des 2026', hariTanggal('2026-12-29'));
         $this->assertSame('2027-02-28', tambahBulan('2027-01-31', 1));
         $this->assertSame('2028-01-31', tambahBulan('2027-01-31', 12));
     }
@@ -378,10 +381,66 @@ final class AlurTest extends CIUnitTestCase
     public function testSemuaHalamanTerbuka(): void
     {
         $id = $this->modal(['status' => 'Dicairkan', 'jumlah_disetujui' => 1_000_000, 'tanggal_cair' => '2026-01-02', 'jatuh_tempo' => '2026-07-02']);
-        foreach (['/', 'petani', 'petani/tambah', "petani/{$this->petaniA}", "petani/{$this->petaniA}/ubah", 'lahan', 'lahan/tambah', "lahan/{$this->lahanA}", 'panen', 'panen/tambah', 'pemodalan', 'pemodalan/tambah', "pemodalan/{$id}", 'pengguna', 'pengguna/tambah', 'riwayat', 'pembaruan', 'peta', 'laporan', 'biaya', 'biaya/tambah', "biaya/tambah?lahan_id={$this->lahanA}", 'kegiatan', 'kegiatan/tambah', 'akun', 'acuan/kelompok', 'acuan/komoditas/1/ubah', 'acuan/sumber-modal/tambah'] as $u) {
+        foreach (['/', 'petani', 'petani/tambah', "petani/{$this->petaniA}", "petani/{$this->petaniA}/ubah", 'lahan', 'lahan/tambah', "lahan/{$this->lahanA}", 'panen', 'panen/tambah', 'pemodalan', 'pemodalan/tambah', "pemodalan/{$id}", 'pengguna', 'pengguna/tambah', 'riwayat', 'pembaruan', 'peta', 'laporan', 'musim', 'musim/tambah', "musim/tambah?lahan_id={$this->lahanA}", 'biaya', 'biaya/tambah', "biaya/tambah?lahan_id={$this->lahanA}", 'kegiatan', 'kegiatan/tambah', 'akun', 'acuan/kelompok', 'acuan/komoditas/1/ubah', 'acuan/sumber-modal/tambah'] as $u) {
             $this->buka('admin', $u)->assertStatus(200);
         }
         $this->buka('admin', 'pemodalan?status=Lewat+jatuh+tempo')->assertSee('Ani');
+    }
+
+    public function testMusimTanam(): void
+    {
+        $hari = static fn (int $n) => date('Y-m-d', strtotime("{$n} days"));
+        $d    = ['lahan_id' => $this->lahanA, 'komoditas_id' => 1, 'tanggal_mulai' => $hari(-100), 'rencana_tanam' => $hari(-80), 'rencana_panen' => $hari(20), 'target_kg' => '4.000', 'rencana_biaya' => '2.000.000'];
+        $this->kirim('petani', 'musim/simpan', ['lahan_id' => $this->lahanB] + $d)->assertSessionHas('salah');
+        $this->kirim('petugas', 'musim/simpan', ['rencana_panen' => $hari(-90)] + $d)->assertSessionHas('salah');
+        $this->kirim('petugas', 'musim/simpan', ['tanggal_mulai' => $hari(3)] + $d)->assertSessionHas('salah');
+        $this->assertSame(0, $this->db->table('musim')->countAllResults());
+        $this->kirim('petani', 'musim/simpan', $d);
+        $id    = (int) $this->db->table('musim')->get()->getRow('id');
+        $tahap = fn () => (int) model(MusimModel::class, false)->daftar([])->find($id)['tahap'];
+        $this->assertSame(1, $tahap());
+        $this->kirim('petugas', 'musim/simpan', ['tanggal_mulai' => $hari(-10), 'rencana_tanam' => ''] + $d)->assertSessionHas('salah');
+        $this->assertSame(1, $this->db->table('musim')->countAllResults());
+
+        // Biaya tidak memajukan tahap, dan catatan di luar rentang atau di lahan lain tidak ikut.
+        $kegiatan = fn (string $jenis, int $n, ?int $lahan = null, ?int $petani = null) => $this->isi('kegiatan', ['petani_id' => $petani ?? $this->petaniA, 'lahan_id' => $lahan ?? $this->lahanA, 'tanggal' => $hari($n), 'jenis' => $jenis, 'judul' => $jenis]);
+        $this->isi('biaya', ['lahan_id' => $this->lahanA, 'petani_id' => $this->petaniA, 'tanggal' => $hari(-90), 'jenis' => 'Pupuk', 'jumlah' => 500_000]);
+        $kegiatan('Panen', -101);
+        $kegiatan('Panen', -50, $this->lahanB, $this->petaniB);
+        $this->assertSame(1, $tahap());
+        foreach ([['Olah tanah', -85, 2], ['Tanam', -80, 3], ['Penyuluhan', -70, 3], ['Penyiangan', -60, 4]] as [$j, $n, $t]) {
+            $kegiatan($j, $n);
+            $this->assertSame($t, $tahap(), $j);
+        }
+        $this->isi('panen', ['lahan_id' => $this->lahanA, 'petani_id' => $this->petaniA, 'komoditas_id' => 1, 'tanggal_panen' => $hari(-5), 'luas_panen_ha' => 0.5, 'jumlah_kg' => 3000, 'harga_per_kg' => 6000]);
+        $this->assertSame(5, $tahap());
+        $isi = model(MusimModel::class)->isi(['id' => $id]);
+        $this->assertSame([1, 1, 2, 1, 1, 0], array_map('count', array_values($isi['tahap'])));
+        $this->assertEquals([3000, 18_000_000, 500_000, $hari(-5)], [$isi['kg'], $isi['nilai'], $isi['biaya'], $isi['terakhir']]);
+
+        $this->buka('petani', '/')->assertSee('1 musim tanam berjalan');
+        $this->buka('petani', "musim/{$id}")->assertSee('Tahap 5 dari 6');
+        $this->buka('petugas', 'musim?tahap=5')->assertSee('Kulon');
+        $this->buka('petugas', 'musim?tahap=2')->assertDontSee('Kulon');
+        $this->kirim('petani', "musim/{$id}/selesai", ['tanggal_selesai' => $hari(-6)])->assertSessionHas('salah');
+        $this->kirim('petani', "musim/{$id}/selesai", ['tanggal_selesai' => $hari(-4)]);
+        $this->assertSame(MusimModel::SELESAI, $tahap());
+        $this->kirim('petani', 'musim/simpan', ['tanggal_mulai' => $hari(-4), 'rencana_tanam' => ''] + $d)->assertSessionHas('salah');
+        $this->kirim('petani', 'musim/simpan', ['tanggal_mulai' => $hari(-3), 'rencana_tanam' => ''] + $d);
+        $this->assertSame(2, $this->db->table('musim')->countAllResults());
+
+        // Musim di lahan lain disusun dari catatan lama, tanpa mengubah catatannya.
+        foreach ([-300, -170, -40] as $n) {
+            $this->isi('panen', ['lahan_id' => $this->lahanB, 'petani_id' => $this->petaniB, 'komoditas_id' => 1, 'tanggal_tanam' => $hari($n - 100), 'tanggal_panen' => $hari($n), 'luas_panen_ha' => 0.5, 'jumlah_kg' => 100]);
+        }
+        $this->db->table('kegiatan')->where('petani_id', $this->petaniB)->delete();
+        $this->kirim('petani', 'musim/susun');
+        $this->assertSame(2, $this->db->table('musim')->countAllResults());
+        $this->kirim('petugas', 'musim/susun');
+        $this->seeInDatabase('musim', ['lahan_id' => $this->lahanB, 'tanggal_mulai' => $hari(-140), 'tanggal_selesai' => $hari(-40)]);
+        $lain = (int) $this->db->table('musim')->where('lahan_id', $this->lahanB)->get()->getRow('id');
+        $this->expectException(PageNotFoundException::class);
+        $this->buka('petani', "musim/{$lain}");
     }
 
     public function testAkunPetaniDariHalamanPetani(): void

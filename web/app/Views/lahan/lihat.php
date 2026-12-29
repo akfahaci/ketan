@@ -19,6 +19,7 @@
         <dt>Catatan</dt><dd><?= nl2br(esc($l['catatan'] ?: '-')) ?></dd>
     </dl></div></div></div>
     <div class="col-lg-8">
+        <div class="card mb-3"><div class="card-header"><h2 class="card-title">Musim tanam</h2><div class="card-actions btn-list"><?php if (count($musim) > 2): ?><a class="btn btn-sm" href="<?= site_url('musim?lahan_id=' . $l['id']) ?>">Lihat semua</a><?php endif ?><?php if (! $musim || $musim[0]['tanggal_selesai']): ?><a class="btn btn-sm" href="<?= site_url('musim/tambah?lahan_id=' . $l['id']) ?>"><?= ikon('plus') ?>Mulai musim tanam</a><?php endif ?></div></div><?php if ($musim): ?><?= view('musim/baris', ['data' => $musim]) ?><?php else: ?><div class="card-body text-secondary">Belum ada musim tanam.</div><?php endif ?></div>
         <?php $masuk = array_sum(array_column($panen, 'nilai')); $keluar = array_sum(array_column($biaya, 'jumlah')); if ($masuk || $keluar): ?>
         <div class="card mb-3"><div class="card-body untung"><div><span class="text-secondary">Nilai panen</span><b><?= rupiah($masuk) ?></b></div><div><span class="text-secondary">Biaya</span><b><?= rupiah($keluar) ?></b></div><div><span class="text-secondary"><?= $masuk < $keluar ? 'Rugi' : 'Laba' ?></span><b<?= $masuk < $keluar ? ' class="text-danger"' : '' ?>><?= rupiah(abs($masuk - $keluar)) ?></b></div></div></div>
         <?php endif ?>

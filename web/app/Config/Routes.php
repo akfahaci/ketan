@@ -27,6 +27,11 @@ $routes->group('', ['filter' => 'masuk'], static function ($routes) {
     $routes->get('biaya', 'Biaya::index');
     $routes->get('biaya/tambah', 'Biaya::formulir');
     $routes->post('biaya/simpan', 'Biaya::simpan');
+    $routes->get('musim', 'Musim::index');
+    $routes->get('musim/tambah', 'Musim::formulir');
+    $routes->post('musim/simpan', 'Musim::simpan');
+    $routes->get('musim/(:num)', 'Musim::lihat/$1');
+    $routes->post('musim/(:num)/selesai', 'Musim::selesai/$1');
     $routes->get('kegiatan', 'Kegiatan::index');
     $routes->get('kegiatan/tambah', 'Kegiatan::formulir');
     $routes->post('kegiatan/simpan', 'Kegiatan::simpan');
@@ -55,6 +60,8 @@ $routes->group('', ['filter' => 'masuk:admin,petugas'], static function ($routes
     $routes->get('lahan/(:num)/ubah', 'Lahan::formulir/$1');
     $routes->post('lahan/simpan', 'Lahan::simpan');
     $routes->get('panen/(:num)/ubah', 'Panen::formulir/$1');
+    $routes->get('musim/(:num)/ubah', 'Musim::formulir/$1');
+    $routes->post('musim/susun', 'Musim::susun');
     $routes->get('kegiatan/(:num)/ubah', 'Kegiatan::formulir/$1');
     $routes->get('biaya/(:num)/ubah', 'Biaya::formulir/$1');
     $routes->get('pemodalan/(:num)/ubah', 'Pemodalan::formulir/$1');
@@ -74,6 +81,7 @@ $routes->group('', ['filter' => 'masuk:admin'], static function ($routes) {
     $routes->post('petani/(:num)/hapus', 'Petani::hapus/$1');
     $routes->post('lahan/(:num)/hapus', 'Lahan::hapus/$1');
     $routes->post('panen/(:num)/hapus', 'Panen::hapus/$1');
+    $routes->post('musim/(:num)/hapus', 'Musim::hapus/$1');
     $routes->post('kegiatan/(:num)/hapus', 'Kegiatan::hapus/$1');
     $routes->post('foto/(:num)/hapus', 'Foto::hapus/$1');
     $routes->post('biaya/(:num)/hapus', 'Biaya::hapus/$1');

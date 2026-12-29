@@ -4,7 +4,7 @@ namespace App\Models;
 
 class KegiatanModel extends ModelDasar
 {
-    public const JENIS = ['Olah tanah', 'Tanam', 'Pemupukan', 'Pengendalian hama', 'Pengairan', 'Panen', 'Penyuluhan', 'Pertemuan', 'Lainnya'];
+    public const JENIS = ['Perencanaan', 'Olah tanah', 'Penyemaian', 'Tanam', 'Pemupukan', 'Penyiangan', 'Pengendalian hama', 'Pengairan', 'Panen', 'Pascapanen', 'Penyuluhan', 'Pertemuan', 'Lainnya'];
 
     protected $table         = 'kegiatan';
     protected $allowedFields = ['petani_id', 'kelompok_id', 'lahan_id', 'tanggal', 'jenis', 'judul', 'uraian', 'pengguna_id'];
