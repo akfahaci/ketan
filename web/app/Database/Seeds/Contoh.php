@@ -43,7 +43,8 @@ class Contoh extends Seeder
                 $km = $urut[($n + $k * 3) % 10];
                 [$hasil, $harga, $jenis] = $kom[$km];
                 $luas = mt_rand(20, 140) / 100;
-                $l = $tamb('lahan', ['petani_id' => $p, 'nama' => ['Sawah Kulon', 'Tegal Lor', 'Blok Wetan', 'Petak Kidul'][($n + $k) % 4], 'luas_ha' => $luas, 'jenis' => $jenis, 'kepemilikan' => ['Milik sendiri', 'Sewa', 'Milik sendiri', 'Bagi hasil'][$n % 4], 'komoditas_id' => $id('komoditas', $km), 'desa' => $desa, 'kecamatan' => $kec]);
+                $l = $tamb('lahan', ['petani_id' => $p, 'nama' => ['Sawah Kulon', 'Tegal Lor', 'Blok Wetan', 'Petak Kidul'][($n + $k) % 4], 'luas_ha' => $luas, 'jenis' => $jenis, 'kepemilikan' => ['Milik sendiri', 'Sewa', 'Milik sendiri', 'Bagi hasil'][$n % 4], 'komoditas_id' => $id('komoditas', $km), 'desa' => $desa, 'kecamatan' => $kec]
+                    + ($n % 5 === 4 ? [] : ['latitude' => [-7.62, -7.65, -7.70, -7.67][$n % 4] + mt_rand(-90, 90) / 10000, 'longitude' => [110.60, 110.66, 110.62, 110.70][$n % 4] + mt_rand(-90, 90) / 10000]));
                 $lahanPertama = $lahanPertama ?: $l;
                 for ($h = mt_rand(5, 90); $h < 420; $h += mt_rand(118, 150)) {
                     $tamb('panen', ['lahan_id' => $l, 'petani_id' => $p, 'komoditas_id' => $id('komoditas', $km), 'tanggal_tanam' => $hari($h + 108), 'tanggal_panen' => $hari($h), 'luas_panen_ha' => $luas, 'jumlah_kg' => round($luas * $hasil * mt_rand(82, 114) * 10), 'mutu' => ['A', 'B', 'A', 'C'][mt_rand(0, 3)], 'harga_per_kg' => (int) round($harga * mt_rand(93, 107) / 100, -2)]);

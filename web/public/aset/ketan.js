@@ -82,6 +82,7 @@
       navigator.geolocation.getCurrentPosition((p) => {
         document.getElementById('latitude').value = p.coords.latitude.toFixed(7).replace('.', ',');
         document.getElementById('longitude').value = p.coords.longitude.toFixed(7).replace('.', ',');
+        document.getElementById('longitude').dispatchEvent(new Event('input'));
         pesan.textContent = `Lokasi terisi, ketelitian sekitar ${Math.round(p.coords.accuracy)} meter.`;
       }, () => { pesan.textContent = 'Lokasi tidak didapat. Nyalakan GPS dan izinkan akses lokasi.'; }, { enableHighAccuracy: true, timeout: 20000 });
     });

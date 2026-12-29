@@ -16,6 +16,8 @@ $routes->group('', ['filter' => 'masuk'], static function ($routes) {
     $routes->post('akun', 'Akun::simpan');
 
     $routes->get('petani/(:num)', 'Petani::lihat/$1');
+    $routes->get('peta', 'Peta::index');
+    $routes->get('peta/data', 'Peta::data');
     $routes->get('lahan', 'Lahan::index');
     $routes->get('lahan/cari', 'Lahan::cari');
     $routes->get('lahan/(:num)', 'Lahan::lihat/$1');
@@ -35,6 +37,8 @@ $routes->group('', ['filter' => 'masuk:admin,petugas'], static function ($routes
     $routes->get('petani/tambah', 'Petani::formulir');
     $routes->get('petani/(:num)/ubah', 'Petani::formulir/$1');
     $routes->post('petani/simpan', 'Petani::simpan');
+    $routes->get('laporan', 'Laporan::index');
+    $routes->get('laporan/(:segment)', 'Laporan::lihat/$1');
     $routes->get('lahan/tambah', 'Lahan::formulir');
     $routes->get('lahan/(:num)/ubah', 'Lahan::formulir/$1');
     $routes->post('lahan/simpan', 'Lahan::simpan');

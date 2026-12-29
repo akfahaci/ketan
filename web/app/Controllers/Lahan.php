@@ -11,7 +11,7 @@ class Lahan extends BaseController
 {
     public function index()
     {
-        $s     = $this->saring(['q', 'jenis']);
+        $s     = $this->saring(['q', 'jenis', 'titik']);
         $model = model(LahanModel::class)->daftar($this->batasi($s));
         if ($this->request->getGet('ekspor')) {
             $this->catat('Mengekspor', 'lahan', null);
@@ -49,7 +49,12 @@ class Lahan extends BaseController
             $l += ['desa' => $p['desa'], 'kecamatan' => $p['kecamatan']];
         }
 
-        return view('lahan/formulir', ['judul' => $id ? 'Ubah data lahan' : 'Tambah lahan', 'l' => $l, 'petani' => $p ? [$p['id'] => $p['nama'] . ' (' . $p['desa'] . ')'] : [], 'komoditas' => AcuanModel::pilihan('komoditas')]);
+        // Lahan tanpa titik: peta dibuka di sekitar lahan lain di kecamatan yang sama, atau di sekitar semua lahan.
+        $t = db_connect()->table('lahan')->select('AVG(latitude) AS a, AVG(longitude) AS b')->where('latitude IS NOT NULL');
+        $dekat = (clone $t)->where('kecamatan', $l['kecamatan'] ?? '')->get()->getRowArray();
+        $dekat = $dekat['a'] === null ? $t->get()->getRowArray() : $dekat;
+
+        return view('lahan/formulir', ['pusat' => $dekat['a'] === null ? null : [(float) $dekat['a'], (float) $dekat['b']], 'judul' => $id ? 'Ubah data lahan' : 'Tambah lahan', 'l' => $l, 'petani' => $p ? [$p['id'] => $p['nama'] . ' (' . $p['desa'] . ')'] : [], 'komoditas' => AcuanModel::pilihan('komoditas')]);
     }
 
     public function simpan()

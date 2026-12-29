@@ -5,8 +5,9 @@ $menu  = $staf ? [['', 'home', 'Dasbor'], ['petani', 'users', 'Petani'], ['lahan
 $grup  = $staf ? [
     'Petani dan lahan' => [['petani', 'users', 'Petani'], ['acuan/kelompok', 'users-group', 'Kelompok tani'], ['lahan', 'map-2', 'Lahan']],
     'Produksi'         => [['panen', 'basket', 'Hasil panen'], ['acuan/komoditas', 'plant-2', 'Komoditas']],
+    'Peta dan laporan' => [['peta', 'map-pin', 'Peta lahan'], ['laporan', 'file-invoice', 'Laporan']],
     'Permodalan'       => [['pemodalan', 'coin', 'Pemodalan'], ['acuan/sumber-modal', 'cash', 'Sumber modal']],
-] : ['Data saya' => array_slice($menu, 1)];
+] : ['Data saya' => [...array_slice($menu, 1), ['peta', 'map-pin', 'Peta lahan']]];
 if (saya('peran') === 'admin') {
     $grup['Sistem'] = [['pengguna', 'user-cog', 'Pengguna'], ['riwayat', 'history', 'Riwayat perubahan'], ['pembaruan', 'refresh', 'Pembaruan aplikasi']];
 }

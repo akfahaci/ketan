@@ -47,6 +47,13 @@ Jalankan `composer install` di folder `web`, lalu salin `lokal/env-lokal.txt` me
 | Menambah dan mengubah petani, lahan, data acuan | | ya | ya |
 | Mencatat pembayaran modal | | ya | ya |
 | Memutuskan dan mencairkan modal, menghapus, mengatur pengguna | | | ya |
+| Peta lahan | miliknya sendiri | semua | semua |
+| Laporan dan unduhan PDF/Excel | | ya | ya |
+
+## Peta dan laporan
+
+- **Peta lahan** hanya menampilkan lahan yang punya titik. Isi titiknya di Ubah lahan, dengan mengetuk peta atau tombol Pakai lokasi HP saya. Gambar peta diambil dari OpenStreetMap, jadi perlu internet.
+- **Laporan** tersedia untuk petani, lahan, produksi, dan pemodalan. Isi `ketan.instansi` di `.env` agar nama instansi muncul di kop PDF.
 
 ## Cara hitung modal
 

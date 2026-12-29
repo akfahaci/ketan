@@ -1,4 +1,3 @@
-- Menu Pembaruan aplikasi berjalan di PHP 8.2.
-- Menu dikelompokkan menjadi Petani dan lahan, Produksi, Permodalan, dan Sistem. Setiap kelompok bisa dibuka dan ditutup.
-- Menu Pembaruan aplikasi: admin dapat memasang versi baru dari GitHub tanpa mengunggah berkas sendiri.
-- Berkas basis-data.sql dapat diimpor langsung lewat phpMyAdmin.
+- Menu Laporan: rekap petani, lahan, produksi hasil panen, dan pemodalan. Bisa dikelompokkan menurut desa, komoditas, bulan, dan lainnya, lalu diunduh sebagai PDF atau Excel.
+- Menu Peta lahan: semua lahan yang punya titik tampil di peta, lengkap dengan pencarian dan petunjuk arah.
+- Titik lahan bisa dipilih dengan mengetuk peta di formulir lahan.

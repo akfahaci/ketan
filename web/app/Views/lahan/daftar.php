@@ -6,7 +6,7 @@
 <?= $this->endSection() ?>
 <?= $this->section('isi') ?>
 <div class="card">
-    <?= view('bagian/saringan', ['s' => $s, 'cari' => $staf ? 'Cari lahan, petani, atau desa' : 'Cari lahan', 'pilih' => ['jenis' => ['Semua jenis', pilihan(\App\Models\LahanModel::JENIS)]]]) ?>
+    <?= view('bagian/saringan', ['s' => $s, 'cari' => $staf ? 'Cari lahan, petani, atau desa' : 'Cari lahan', 'pilih' => ['jenis' => ['Semua jenis', pilihan(\App\Models\LahanModel::JENIS)], 'titik' => ['Semua titik peta', ['ada' => 'Sudah ada titik', 'belum' => 'Belum ada titik']]]]) ?>
     <?php if ($data): ?>
     <table class="table card-table table-vcenter table-mobile-md">
         <thead><tr><th>Lahan</th><th>Petani</th><th>Jenis</th><th>Komoditas utama</th><th class="text-end">Luas</th></tr></thead>

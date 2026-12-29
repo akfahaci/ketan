@@ -39,6 +39,9 @@ class LahanModel extends ModelDasar
         if ($s['jenis'] ?? '') {
             $this->where('lahan.jenis', $s['jenis']);
         }
+        if ($s['titik'] ?? '') {
+            $this->where($s['titik'] === 'ada' ? 'lahan.latitude IS NOT NULL' : 'lahan.latitude IS NULL');
+        }
         if ($s['petani_id'] ?? '') {
             $this->where('lahan.petani_id', $s['petani_id']);
         }

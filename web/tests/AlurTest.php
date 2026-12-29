@@ -1,6 +1,7 @@
 <?php
 
 use App\Filters\MasukFilter;
+use App\Libraries\Laporan;
 use App\Models\PenggunaModel;
 use CodeIgniter\Exceptions\PageNotFoundException;
 use CodeIgniter\Test\CIUnitTestCase;
@@ -102,6 +103,7 @@ final class AlurTest extends CIUnitTestCase
         $this->buka('petani', 'petani/cari')->assertRedirectTo('/');
         $this->buka('petugas', 'pengguna')->assertRedirectTo('/');
         $this->buka('petugas', 'pembaruan')->assertRedirectTo('/');
+        $this->buka('petani', 'laporan/petani')->assertRedirectTo('/');
         $this->kirim('petugas', 'pembaruan')->assertRedirectTo('/');
         $id = $this->modal();
         $this->kirim('petugas', "pemodalan/{$id}/putusan", ['putusan' => 'setuju', 'jumlah_disetujui' => '1000000', 'tenor_bulan' => '6']);
@@ -207,10 +209,65 @@ final class AlurTest extends CIUnitTestCase
         $this->assertSame('Lunas', $this->statusModal($id));
     }
 
+    public function testPetaHanyaBerisiLahanYangBolehDilihat(): void
+    {
+        $this->db->table('lahan')->update(['latitude' => -7.5, 'longitude' => 110.5]);
+        $this->isi('lahan', ['petani_id' => $this->petaniA, 'nama' => 'Tanpa titik', 'luas_ha' => 1, 'jenis' => 'Tegalan', 'kepemilikan' => 'Sewa', 'desa' => 'D', 'kecamatan' => 'K']);
+        $this->assertSame(['Kulon', 'Wetan'], array_column(json_decode($this->buka('petugas', 'peta/data')->getJSON(), true), 'nama'));
+        $this->assertSame(['Kulon'], array_column(json_decode($this->buka('petani', 'peta/data')->getJSON(), true), 'nama'));
+        $isi = $this->buka('petugas', 'lahan?titik=belum');
+        $isi->assertSee('Tanpa titik');
+        $isi->assertDontSee('Wetan');
+    }
+
+    public function testAngkaLaporan(): void
+    {
+        $this->isi('lahan', ['petani_id' => $this->petaniA, 'nama' => 'Kidul', 'luas_ha' => 0.5, 'jenis' => 'Kebun', 'kepemilikan' => 'Sewa', 'desa' => 'E', 'kecamatan' => 'K']);
+        $p = Laporan::susun('petani', 'desa', '', '');
+        $this->assertCount(1, $p['baris']);
+        $this->assertEquals(['petani' => 2, 'laki' => 1, 'perempuan' => 1, 'aktif' => 2, 'lahan' => 3, 'luas' => 2.25], $p['total']);
+        $l = Laporan::susun('lahan', 'desa', '', '');
+        $this->assertSame(['D, K', 'E, K'], array_column($l['baris'], 'label'));
+        $this->assertSame(2, $l['total']['petani']);
+
+        foreach ([[$this->lahanA, $this->petaniA, '2026-01-31', 0.5, 2000, 5000], [$this->lahanB, $this->petaniB, '2026-02-01', 1, 7000, 6000], [$this->lahanB, $this->petaniB, '2025-12-31', 1, 9999, 1]] as [$lahan, $petani, $tgl, $luas, $kg, $harga]) {
+            $this->isi('panen', ['lahan_id' => $lahan, 'petani_id' => $petani, 'komoditas_id' => 1, 'tanggal_panen' => $tgl, 'luas_panen_ha' => $luas, 'jumlah_kg' => $kg, 'harga_per_kg' => $harga]);
+        }
+        $h = Laporan::susun('produksi', 'bulan', '2026-01-01', '2026-02-01');
+        $this->assertSame(['Jan 2026', 'Feb 2026'], array_column($h['baris'], 'label'));
+        $this->assertEqualsWithDelta(['panen' => 2, 'luas' => 1.5, 'ton' => 9, 'produktivitas' => 6, 'nilai' => 52000000], $h['total'], 0.0001);
+
+        $cair = ['status' => 'Dicairkan', 'jumlah_disetujui' => 1_000_000, 'tanggal_cair' => '2026-01-02', 'jatuh_tempo' => '2026-07-02'];
+        $a    = $this->modal($cair);
+        foreach ([60_000, 200_000] as $n) {
+            $this->isi('angsuran', ['pemodalan_id' => $a, 'tanggal' => '2026-02-01', 'jumlah' => $n, 'cara' => 'Tunai']);
+        }
+        $this->modal(['skema' => 'Hibah'] + $cair);
+        $this->modal(['skema' => 'Bagi hasil'] + $cair);
+        $this->modal();
+        $this->modal(['tanggal_pengajuan' => '2025-06-01']);
+        $m = Laporan::susun('pemodalan', 'skema', '2026-01-01', '2026-12-31')['total'];
+        $this->assertEquals(['pengajuan' => 4, 'diajukan' => 4_000_000, 'dicairkan' => 3_000_000, 'terbayar' => 260_000, 'sisa' => 800_000, 'lewat' => 2], $m);
+    }
+
+    public function testSemuaLaporanBisaDibukaDanDiunduh(): void
+    {
+        $this->isi('panen', ['lahan_id' => $this->lahanA, 'petani_id' => $this->petaniA, 'komoditas_id' => 1, 'tanggal_panen' => date('Y-m-d'), 'luas_panen_ha' => 0.5, 'jumlah_kg' => 100]);
+        $this->modal(['tanggal_pengajuan' => date('Y-m-d')]);
+        foreach (Laporan::JENIS as $jenis => $l) {
+            foreach (array_keys($l['grup']) as $g) {
+                $this->buka('petugas', "laporan/{$jenis}?grup={$g}")->assertSee('Jumlah');
+            }
+            $pdf = $this->buka('petugas', "laporan/{$jenis}?unduh=pdf")->response();
+            $this->assertStringContainsString('application/pdf', $pdf->getHeaderLine('Content-Type'));
+        }
+        $this->buka('petugas', 'laporan/produksi?grup=ngawur&dari=2026-02-31&sampai=x')->assertStatus(200);
+    }
+
     public function testSemuaHalamanTerbuka(): void
     {
         $id = $this->modal(['status' => 'Dicairkan', 'jumlah_disetujui' => 1_000_000, 'tanggal_cair' => '2026-01-02', 'jatuh_tempo' => '2026-07-02']);
-        foreach (['/', 'petani', 'petani/tambah', "petani/{$this->petaniA}", "petani/{$this->petaniA}/ubah", 'lahan', 'lahan/tambah', "lahan/{$this->lahanA}", 'panen', 'panen/tambah', 'pemodalan', 'pemodalan/tambah', "pemodalan/{$id}", 'pengguna', 'pengguna/tambah', 'riwayat', 'pembaruan', 'akun', 'acuan/kelompok', 'acuan/komoditas/1/ubah', 'acuan/sumber-modal/tambah'] as $u) {
+        foreach (['/', 'petani', 'petani/tambah', "petani/{$this->petaniA}", "petani/{$this->petaniA}/ubah", 'lahan', 'lahan/tambah', "lahan/{$this->lahanA}", 'panen', 'panen/tambah', 'pemodalan', 'pemodalan/tambah', "pemodalan/{$id}", 'pengguna', 'pengguna/tambah', 'riwayat', 'pembaruan', 'peta', 'laporan', 'akun', 'acuan/kelompok', 'acuan/komoditas/1/ubah', 'acuan/sumber-modal/tambah'] as $u) {
             $this->buka('admin', $u)->assertStatus(200);
         }
         $this->buka('admin', 'pemodalan?status=Lewat+jatuh+tempo')->assertSee('Ani');

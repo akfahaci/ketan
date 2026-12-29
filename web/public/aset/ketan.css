@@ -60,8 +60,17 @@ summary{cursor:pointer;color:var(--tblr-link-color);min-height:32px}
 }
 @media(max-width:991.98px){.navbar-vertical .navbar-brand{margin:0!important;padding-left:4px}}
 
+/* peta: z-index 0 menahan lapisan Leaflet di bawah menu */
+.peta{height:min(68vh,640px);min-height:340px;z-index:0;isolation:isolate;font-family:inherit;background:#e8ebe2}.peta-kecil{height:300px;min-height:0;border-radius:6px}
+.peta .leaflet-popup-content{font-size:14px;line-height:1.5}.peta-tautan{display:flex;gap:16px;margin-top:6px}.peta-tautan a{padding:6px 0;font-weight:600}
+.peta .leaflet-container a,.peta a{color:var(--tblr-link-color)}.peta-pesan{background:#fff;padding:6px 10px;border-radius:6px;font-size:13px;box-shadow:0 1px 4px #0003}
+.laporan-saring{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}.laporan-saring>div{flex:0 1 220px}.laporan-saring .form-label{margin-bottom:4px}
+.jumlah td{background:#f3f6ec}
+@media(max-width:575.98px){.laporan-saring>div{flex:1 1 130px}.laporan-saring>div:first-child,.laporan-saring .btn{flex:1 1 100%}}
+
 /* halaman masuk */
 .sampul{background:linear-gradient(#35163a 0 260px,#f6f8fb 260px);min-height:100vh}
 .sampul-isi{max-width:520px;margin:auto;padding:48px 16px}
 .sampul-merek{display:flex;gap:14px;align-items:center;margin-bottom:24px;color:#fff}.sampul-merek .text-secondary{color:#e3d2e7!important}.merek{font-size:28px;font-weight:800;line-height:1.1}
 @media(max-width:575.98px){.page-header a[href*="ekspor=1"]{font-size:0;padding-inline:12px}.page-header a[href*="ekspor=1"] .icon{margin:0}}
+@media (max-width:575px){.saringan:has(#peta-cari) .input-icon{flex:1 0 100%}}

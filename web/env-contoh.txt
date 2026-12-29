@@ -13,5 +13,8 @@ database.default.database = nama_basis_data
 database.default.username = nama_pengguna
 database.default.password = 'kata sandi'
 
+# Nama instansi untuk kop laporan PDF. Boleh dikosongkan.
+ketan.instansi = ''
+
 # Karang sendiri kode rahasia untuk halaman pemasangan. Hapus baris ini setelah selesai memasang.
 ketan.kodePasang = 

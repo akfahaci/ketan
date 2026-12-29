@@ -13,7 +13,8 @@
         "php": "^8.2",
         "codeigniter4/framework": "^4.7",
         "codeigniter4/translations": "^4.7",
-        "composer/ca-bundle": "^1.6"
+        "composer/ca-bundle": "^1.6",
+        "dompdf/dompdf": "^3.1"
     },
     "require-dev": {
         "fakerphp/faker": "^1.9",

@@ -17,6 +17,7 @@
         <dt>Titik peta</dt><dd><?php if ($l['latitude'] !== null): ?><a href="https://www.google.com/maps/search/?api=1&amp;query=<?= (float) $l['latitude'] ?>,<?= (float) $l['longitude'] ?>" target="_blank" rel="noopener"><?= ikon('map-pin') ?>Buka di Google Maps</a><?php else: ?>Belum diisi<?php endif ?></dd>
         <dt>Catatan</dt><dd><?= nl2br(esc($l['catatan'] ?: '-')) ?></dd>
     </dl></div></div></div>
-    <div class="col-lg-8"><div class="card"><div class="card-header"><h2 class="card-title">Riwayat panen</h2></div><?= view('panen/tabel', ['data' => $panen, 'ringkas' => true]) ?></div></div>
+    <div class="col-lg-8"><?php if ($l['latitude'] !== null): ?><div class="card mb-3"><div id="peta-titik" class="peta peta-kecil" role="region" aria-label="Peta titik lahan" data-titik="<?= esc(json_encode([(float) $l['latitude'], (float) $l['longitude']]), 'attr') ?>"></div></div><?php endif ?><div class="card"><div class="card-header"><h2 class="card-title">Riwayat panen</h2></div><?= view('panen/tabel', ['data' => $panen, 'ringkas' => true]) ?></div></div>
 </div>
 <?= $this->endSection() ?>
+<?php if ($l['latitude'] !== null): ?><?= $this->section('skrip') ?><?= view('bagian/skrip-peta') ?><?= $this->endSection() ?><?php endif ?>
