@@ -1,0 +1,42 @@
+name: Uji dan rilis
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  uji:
+    runs-on: ubuntu-24.04
+    services:
+      mariadb:
+        image: mariadb:10.4
+        env:
+          MARIADB_ROOT_PASSWORD: uji
+          MARIADB_DATABASE: ketan_uji
+          MARIADB_USER: ketan
+          MARIADB_PASSWORD: ketan-lokal
+        ports: ['3306:3306']
+        options: --health-cmd="mysqladmin ping -uketan -pketan-lokal" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - run: composer install --no-interaction --no-progress
+        working-directory: web
+      - run: vendor/bin/phpunit
+        working-directory: web
+  rilis:
+    needs: uji
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Terbitkan bila versinya baru
+        run: |
+          VERSI=$(sed -n "s/.*const VERSI = '\([0-9.]*\)'.*/\1/p" web/app/Config/Versi.php)
+          if gh release view "v$VERSI" >/dev/null 2>&1; then echo "v$VERSI sudah terbit"; exit 0; fi
+          bash buat-paket.sh
+          gh release create "v$VERSI" "ketan-$VERSI.zip" --target "$GITHUB_SHA" --title "KETAN $VERSI" --notes-file CATATAN-RILIS.md

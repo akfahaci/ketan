@@ -1,0 +1,17 @@
+# Salin berkas ini menjadi .env (dengan titik di depan), lalu sesuaikan isinya.
+
+CI_ENVIRONMENT = production
+
+# Alamat situs, diakhiri garis miring.
+app.baseURL = 'https://ketan.desa.id/'
+app.forceGlobalSecureRequests = true
+cookie.secure = true
+
+# Basis data MySQL 8 atau MariaDB 10.4 ke atas, dibuat dari panel hosting.
+database.default.hostname = localhost
+database.default.database = nama_basis_data
+database.default.username = nama_pengguna
+database.default.password = 'kata sandi'
+
+# Karang sendiri kode rahasia untuk halaman pemasangan. Hapus baris ini setelah selesai memasang.
+ketan.kodePasang = 

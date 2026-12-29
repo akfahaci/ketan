@@ -1,0 +1,3 @@
+- Menu dikelompokkan menjadi Petani dan lahan, Produksi, Permodalan, dan Sistem. Setiap kelompok bisa dibuka dan ditutup.
+- Menu Pembaruan aplikasi: admin dapat memasang versi baru dari GitHub tanpa mengunggah berkas sendiri.
+- Berkas basis-data.sql dapat diimpor langsung lewat phpMyAdmin.

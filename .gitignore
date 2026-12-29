@@ -1,0 +1,8 @@
+android/build/
+android/*.apk
+android/*.idsig
+# Kunci penanda tangan APK tidak pernah masuk repositori.
+*.keystore
+*.jks
+.env
+/ketan-*.zip

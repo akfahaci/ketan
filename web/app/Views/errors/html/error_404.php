@@ -1,0 +1,3 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tidak ditemukan - KETAN</title><link rel="stylesheet" href="<?= base_url('aset/tabler.min.css') ?>"><link rel="stylesheet" href="<?= base_url('aset/ketan.css') ?>?v=<?= \Config\Versi::VERSI ?>"></head>
+<body><div class="empty min-vh-100"><p class="empty-title">Halaman atau data tidak ditemukan</p><p class="empty-subtitle text-secondary">Mungkin sudah dihapus, atau akun Anda tidak memiliki akses.</p><div class="empty-action"><a class="btn btn-primary" href="<?= site_url('/') ?>">Ke dasbor</a></div></div></body></html>

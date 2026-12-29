@@ -1,0 +1,224 @@
+<?php
+
+use App\Filters\MasukFilter;
+use App\Models\PenggunaModel;
+use CodeIgniter\Exceptions\PageNotFoundException;
+use CodeIgniter\Test\CIUnitTestCase;
+use CodeIgniter\Test\DatabaseTestTrait;
+use CodeIgniter\Test\FeatureTestTrait;
+use CodeIgniter\Test\TestResponse;
+
+/** Menguji aturan data dan hak akses lewat permintaan HTTP ke basis data MySQL sungguhan. */
+final class AlurTest extends CIUnitTestCase
+{
+    use DatabaseTestTrait;
+    use FeatureTestTrait;
+
+    protected $refresh   = true;
+    protected $namespace = 'App';
+    private array $akun  = [];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config('Filters')->globals['before']               = [];
+        helper('ketan');
+        $_SESSION = [];
+        $this->petaniA = $this->isi('petani', ['nama' => 'Ani', 'jenis_kelamin' => 'Perempuan', 'desa' => 'D', 'kecamatan' => 'K', 'kabupaten' => 'B']);
+        $this->petaniB = $this->isi('petani', ['nama' => 'Budi', 'jenis_kelamin' => 'Laki-laki', 'desa' => 'D', 'kecamatan' => 'K', 'kabupaten' => 'B']);
+        $this->lahanA  = $this->isi('lahan', ['petani_id' => $this->petaniA, 'nama' => 'Kulon', 'luas_ha' => 0.75, 'jenis' => 'Tegalan', 'kepemilikan' => 'Sewa', 'desa' => 'D', 'kecamatan' => 'K']);
+        $this->lahanB  = $this->isi('lahan', ['petani_id' => $this->petaniB, 'nama' => 'Wetan', 'luas_ha' => 1, 'jenis' => 'Tegalan', 'kepemilikan' => 'Sewa', 'desa' => 'D', 'kecamatan' => 'K']);
+        foreach (['admin' => null, 'petugas' => null, 'petani' => $this->petaniA] as $peran => $p) {
+            $id = $this->isi('pengguna', ['nama' => $peran, 'email' => "{$peran}@contoh.id", 'sandi' => password_hash('rahasia-123', PASSWORD_BCRYPT, ['cost' => 4]), 'peran' => $peran, 'petani_id' => $p]);
+            $this->akun[$peran] = ['saya' => MasukFilter::ringkas(model(PenggunaModel::class)->find($id))];
+        }
+    }
+
+    private int $petaniA;
+    private int $petaniB;
+    private int $lahanA;
+    private int $lahanB;
+
+    private function isi(string $tabel, array $d): int
+    {
+        $this->db->table($tabel)->insert($d);
+
+        return (int) $this->db->insertID();
+    }
+
+    private function kirim(string $peran, string $url, array $data = []): TestResponse
+    {
+        return $this->withSession($this->akun[$peran])->post($url, $data);
+    }
+
+    private function buka(string $peran, string $url): TestResponse
+    {
+        return $this->withSession($this->akun[$peran])->get($url);
+    }
+
+    private function modal(array $d = []): int
+    {
+        return $this->isi('pemodalan', $d + ['petani_id' => $this->petaniA, 'sumber_id' => 1, 'skema' => 'Pinjaman', 'tujuan' => 'Benih', 'jumlah_diajukan' => 1_000_000, 'persen' => 6, 'tenor_bulan' => 6, 'tanggal_pengajuan' => '2026-01-01', 'status' => 'Diajukan']);
+    }
+
+    private function statusModal(int $id): string
+    {
+        return $this->db->table('pemodalan')->where('id', $id)->get()->getRow('status');
+    }
+
+    public function testBacaAngka(): void
+    {
+        foreach (['1.500.000' => '1500000', '0,75' => '0.75', '0.75' => '0.75', '1.250,5' => '1250.5', '12.5' => '12.5', '4050' => '4050', 'Rp 6.700' => '6700', '' => null, 'abc' => 'abc', '1,2,3' => '1,2,3'] as $tulis => $harap) {
+            $this->assertSame($harap, bacaAngka((string) $tulis), (string) $tulis);
+        }
+        $this->assertSame('2027-02-28', tambahBulan('2027-01-31', 1));
+        $this->assertSame('2028-01-31', tambahBulan('2027-01-31', 12));
+    }
+
+    public function testHarusMasuk(): void
+    {
+        foreach (['/', 'petani', 'lahan', 'panen', 'pemodalan', 'pengguna', 'petani/cari'] as $u) {
+            $this->withSession([])->get($u)->assertRedirectTo('masuk');
+        }
+    }
+
+    public function testMasuk(): void
+    {
+        $this->withSession([])->post('masuk', ['email' => 'admin@contoh.id', 'sandi' => 'salah'])->assertSessionMissing('saya');
+        $this->withSession([])->post('masuk', ['email' => 'ADMIN@contoh.id', 'sandi' => 'rahasia-123'])->assertSessionHas('saya');
+        $this->db->table('pengguna')->where('peran', 'petugas')->update(['aktif' => 0]);
+        $this->buka('petugas', 'petani')->assertRedirectTo('masuk');
+    }
+
+    public function testGantiSandiMengakhiriSesiLama(): void
+    {
+        $this->kirim('petugas', 'akun', ['sandi_lama' => 'rahasia-123', 'sandi' => 'sandi-baru-1', 'sandi_ulang' => 'sandi-baru-1']);
+        $this->buka('petugas', 'petani')->assertRedirectTo('masuk');
+    }
+
+    public function testPeranDibatasi(): void
+    {
+        $this->buka('petani', 'petani')->assertRedirectTo('/');
+        $this->buka('petani', 'petani/cari')->assertRedirectTo('/');
+        $this->buka('petugas', 'pengguna')->assertRedirectTo('/');
+        $this->buka('petugas', 'pembaruan')->assertRedirectTo('/');
+        $this->kirim('petugas', 'pembaruan')->assertRedirectTo('/');
+        $id = $this->modal();
+        $this->kirim('petugas', "pemodalan/{$id}/putusan", ['putusan' => 'setuju', 'jumlah_disetujui' => '1000000', 'tenor_bulan' => '6']);
+        $this->kirim('petani', "pemodalan/{$id}/angsuran", ['jumlah' => '1000', 'tanggal' => '2026-02-01', 'cara' => 'Tunai']);
+        $this->assertSame('Diajukan', $this->statusModal($id));
+        $this->assertSame(0, $this->db->table('angsuran')->countAllResults());
+        $this->kirim('petugas', "lahan/{$this->lahanA}/hapus");
+        $this->seeInDatabase('lahan', ['id' => $this->lahanA]);
+    }
+
+    public function testPetaniHanyaMelihatDatanya(): void
+    {
+        $this->buka('petani', "petani/{$this->petaniA}")->assertOK();
+        $isi = $this->buka('petani', 'lahan');
+        $isi->assertSee('Kulon');
+        $isi->assertDontSee('Wetan');
+        $isi = $this->buka('petani', 'lahan/cari?q=Wetan&petani_id=' . $this->petaniB);
+        $this->assertSame('[]', trim($isi->getJSON()));
+        $modalB = $this->modal(['petani_id' => $this->petaniB]);
+        foreach (["petani/{$this->petaniB}", "lahan/{$this->lahanB}", "pemodalan/{$modalB}"] as $u) {
+            try {
+                $this->buka('petani', $u);
+                $this->fail("{$u} seharusnya tidak bisa dibuka");
+            } catch (PageNotFoundException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function testPetaniTidakBisaMenulisUntukOrangLain(): void
+    {
+        $this->kirim('petani', 'panen/simpan', ['lahan_id' => $this->lahanB, 'komoditas_id' => 1, 'tanggal_panen' => '2026-05-01', 'luas_panen_ha' => '0,5', 'jumlah_kg' => '100']);
+        $this->assertSame(0, $this->db->table('panen')->countAllResults());
+        $this->kirim('petani', 'pemodalan/simpan', ['petani_id' => $this->petaniB, 'sumber_id' => 1, 'skema' => 'Pinjaman', 'tujuan' => 'X', 'jumlah_diajukan' => '1.000.000', 'tenor_bulan' => '6', 'persen' => '0', 'status' => 'Dicairkan']);
+        $this->seeInDatabase('pemodalan', ['petani_id' => $this->petaniA, 'status' => 'Diajukan', 'jumlah_diajukan' => 1000000]);
+        $this->dontSeeInDatabase('pemodalan', ['petani_id' => $this->petaniB]);
+    }
+
+    public function testValidasiPetani(): void
+    {
+        $d = ['nama' => 'Citra', 'nik' => '3201010101010001', 'jenis_kelamin' => 'Perempuan', 'desa' => 'D', 'kecamatan' => 'K', 'kabupaten' => 'B', 'status' => 'Aktif'];
+        $this->kirim('petugas', 'petani/simpan', $d);
+        $id = $this->db->table('petani')->where('nama', 'Citra')->get()->getRow('id');
+        $this->kirim('petugas', 'petani/simpan', ['nama' => 'Kembar'] + $d)->assertSessionHas('salah');
+        $this->dontSeeInDatabase('petani', ['nama' => 'Kembar']);
+        $this->kirim('petugas', 'petani/simpan', ['id' => $id, 'nama' => 'Citra Dewi'] + $d);
+        $this->seeInDatabase('petani', ['id' => $id, 'nama' => 'Citra Dewi']);
+        $this->kirim('petugas', 'petani/simpan', ['nama' => 'Tanpa NIK', 'nik' => ''] + $d);
+        $this->kirim('petugas', 'petani/simpan', ['nama' => 'Tanpa NIK 2', 'nik' => ''] + $d);
+        $this->seeInDatabase('petani', ['nama' => 'Tanpa NIK 2', 'nik' => null]);
+    }
+
+    public function testPanen(): void
+    {
+        $d = ['lahan_id' => $this->lahanA, 'komoditas_id' => 1, 'tanggal_tanam' => '2026-01-10', 'tanggal_panen' => '2026-05-01', 'luas_panen_ha' => '0,75', 'jumlah_kg' => '4.050', 'harga_per_kg' => '6.700'];
+        foreach ([['luas_panen_ha' => '2'], ['tanggal_tanam' => '2026-06-01'], ['tanggal_panen' => date('Y-m-d', strtotime('+2 days'))], ['jumlah_kg' => '-5'], ['jumlah_kg' => 'banyak']] as $ubah) {
+            $this->kirim('petugas', 'panen/simpan', $ubah + $d)->assertSessionHas('salah');
+        }
+        $this->assertSame(0, $this->db->table('panen')->countAllResults());
+        $this->kirim('petani', 'panen/simpan', $d);
+        $this->seeInDatabase('panen', ['petani_id' => $this->petaniA, 'jumlah_kg' => 4050, 'nilai' => 27135000]);
+        $this->kirim('admin', "lahan/{$this->lahanA}/hapus");
+        $this->seeInDatabase('lahan', ['id' => $this->lahanA]);
+    }
+
+    public function testAlurPinjamanSampaiLunas(): void
+    {
+        $id = $this->modal();
+        $this->kirim('admin', "pemodalan/{$id}/cairkan", ['tanggal_cair' => '2026-01-31']);
+        $this->assertSame('Diajukan', $this->statusModal($id));
+        $this->kirim('admin', "pemodalan/{$id}/putusan", ['putusan' => 'setuju', 'jumlah_disetujui' => '800.000', 'persen' => '6', 'tenor_bulan' => '1']);
+        $this->kirim('admin', "pemodalan/{$id}/cairkan", ['tanggal_cair' => 'kapan']);
+        $this->assertSame('Disetujui', $this->statusModal($id));
+        $this->kirim('admin', "pemodalan/{$id}/cairkan", ['tanggal_cair' => '2026-01-31']);
+        $this->seeInDatabase('pemodalan', ['id' => $id, 'status' => 'Dicairkan', 'kewajiban' => 848000, 'jatuh_tempo' => '2026-02-28']);
+
+        $bayar = ['tanggal' => '2026-02-10', 'cara' => 'Tunai'];
+        $this->kirim('petugas', "pemodalan/{$id}/angsuran", ['jumlah' => '848.001'] + $bayar)->assertSessionHas('salah');
+        $this->kirim('petugas', "pemodalan/{$id}/angsuran", ['jumlah' => '100.000', 'tanggal' => '2026-01-01'] + $bayar)->assertSessionHas('salah');
+        $this->kirim('petugas', "pemodalan/{$id}/angsuran", ['jumlah' => '48.000'] + $bayar);
+        $this->assertSame('Dicairkan', $this->statusModal($id));
+        $this->kirim('petugas', "pemodalan/{$id}/angsuran", ['jumlah' => '800.000'] + $bayar);
+        $this->assertSame('Lunas', $this->statusModal($id));
+        $this->kirim('petugas', "pemodalan/{$id}/angsuran", ['jumlah' => '1.000'] + $bayar);
+        $this->assertSame(2, $this->db->table('angsuran')->countAllResults());
+
+        $a = $this->db->table('angsuran')->where('jumlah', 48000)->get()->getRow('id');
+        $this->kirim('admin', "angsuran/{$a}/hapus");
+        $this->assertSame('Dicairkan', $this->statusModal($id));
+        $this->kirim('admin', "pemodalan/{$id}/hapus");
+        $this->seeInDatabase('pemodalan', ['id' => $id]);
+    }
+
+    public function testHibahTanpaKewajiban(): void
+    {
+        $id = $this->modal(['skema' => 'Hibah', 'persen' => 0]);
+        $this->kirim('admin', "pemodalan/{$id}/putusan", ['putusan' => 'setuju', 'jumlah_disetujui' => '500000', 'persen' => '9', 'tenor_bulan' => '6']);
+        $this->kirim('admin', "pemodalan/{$id}/cairkan", ['tanggal_cair' => '2026-01-31']);
+        $this->seeInDatabase('pemodalan', ['id' => $id, 'persen' => 0, 'kewajiban' => null]);
+        $this->kirim('petugas', "pemodalan/{$id}/angsuran", ['jumlah' => '1000', 'tanggal' => '2026-02-01', 'cara' => 'Tunai']);
+        $this->assertSame(0, $this->db->table('angsuran')->countAllResults());
+        $this->kirim('admin', "pemodalan/{$id}/selesai");
+        $this->assertSame('Lunas', $this->statusModal($id));
+    }
+
+    public function testSemuaHalamanTerbuka(): void
+    {
+        $id = $this->modal(['status' => 'Dicairkan', 'jumlah_disetujui' => 1_000_000, 'tanggal_cair' => '2026-01-02', 'jatuh_tempo' => '2026-07-02']);
+        foreach (['/', 'petani', 'petani/tambah', "petani/{$this->petaniA}", "petani/{$this->petaniA}/ubah", 'lahan', 'lahan/tambah', "lahan/{$this->lahanA}", 'panen', 'panen/tambah', 'pemodalan', 'pemodalan/tambah', "pemodalan/{$id}", 'pengguna', 'pengguna/tambah', 'riwayat', 'pembaruan', 'akun', 'acuan/kelompok', 'acuan/komoditas/1/ubah', 'acuan/sumber-modal/tambah'] as $u) {
+            $this->buka('admin', $u)->assertStatus(200);
+        }
+        $this->buka('admin', 'pemodalan?status=Lewat+jatuh+tempo')->assertSee('Ani');
+    }
+
+    public function testPemasanganTertutupSetelahAdaPengguna(): void
+    {
+        $this->expectException(PageNotFoundException::class);
+        $this->withSession([])->get('pasang');
+    }
+}

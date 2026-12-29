@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Diisi build.sh dari KETAN_ALAMAT. Bila kosong, aplikasi menanyakan alamat saat pertama dibuka. -->
+    <string name="alamat_awal"></string>
+    <color name="ketan">#35163a</color>
+    <style name="Ketan" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/ketan</item>
+        <item name="android:colorPrimaryDark">@color/ketan</item>
+        <item name="android:colorAccent">#47730f</item>
+        <item name="android:windowBackground">@android:color/white</item>
+    </style>
+</resources>

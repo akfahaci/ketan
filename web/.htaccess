@@ -1,0 +1,13 @@
+# Untuk hosting cPanel: isi folder ini boleh ditaruh langsung di public_html.
+# Semua permintaan dialihkan ke folder public, sehingga berkas lain tidak bisa dibuka dari internet.
+Options -Indexes
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    Require all denied
+</IfModule>

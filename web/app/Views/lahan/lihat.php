@@ -1,0 +1,22 @@
+<?php $staf = saya('peran') !== 'petani'; $this->setData(['kembali' => ['lahan', 'Lahan']]) ?>
+<?= $this->extend('kerangka') ?>
+<?= $this->section('aksi') ?>
+<?php if ($staf): ?><?= view('bagian/hapus', ['ke' => "lahan/{$l['id']}/hapus", 'tanya' => 'Hapus data lahan ini?']) ?><a class="btn" href="<?= site_url("lahan/{$l['id']}/ubah") ?>"><?= ikon('edit') ?>Ubah</a><?php endif ?>
+<a class="btn btn-primary" href="<?= site_url('panen/tambah?lahan_id=' . $l['id']) ?>"><?= ikon('plus') ?>Catat panen</a>
+<?= $this->endSection() ?>
+<?= $this->section('isi') ?>
+<div class="row row-cards">
+    <div class="col-lg-4"><div class="card"><div class="card-body"><dl class="rincian">
+        <dt>Kode</dt><dd><?= kode('LHN', $l['id']) ?></dd>
+        <dt>Petani</dt><dd><a href="<?= site_url('petani/' . $l['petani_id']) ?>"><?= esc($l['petani']) ?></a></dd>
+        <dt>Luas</dt><dd><?= desimal($l['luas_ha'], 4) ?> ha (<?= desimal($l['luas_ha'] * 10000, 0) ?> m&sup2;)</dd>
+        <dt>Jenis</dt><dd><?= esc($l['jenis']) ?></dd>
+        <dt>Kepemilikan</dt><dd><?= esc($l['kepemilikan']) ?></dd>
+        <dt>Komoditas utama</dt><dd><?= esc($l['komoditas'] ?? '-') ?></dd>
+        <dt>Lokasi</dt><dd><?= esc($l['desa']) ?>, <?= esc($l['kecamatan']) ?></dd>
+        <dt>Titik peta</dt><dd><?php if ($l['latitude'] !== null): ?><a href="https://www.google.com/maps/search/?api=1&amp;query=<?= (float) $l['latitude'] ?>,<?= (float) $l['longitude'] ?>" target="_blank" rel="noopener"><?= ikon('map-pin') ?>Buka di Google Maps</a><?php else: ?>Belum diisi<?php endif ?></dd>
+        <dt>Catatan</dt><dd><?= nl2br(esc($l['catatan'] ?: '-')) ?></dd>
+    </dl></div></div></div>
+    <div class="col-lg-8"><div class="card"><div class="card-header"><h2 class="card-title">Riwayat panen</h2></div><?= view('panen/tabel', ['data' => $panen, 'ringkas' => true]) ?></div></div>
+</div>
+<?= $this->endSection() ?>

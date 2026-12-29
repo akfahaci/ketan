@@ -1,0 +1,81 @@
+# KETAN, Sistem Informasi Ketahanan Pangan
+
+Tahap pertama: data petani, lahan, hasil panen, dan pemodalan. Web dan Android memakai satu server dan satu basis data.
+
+| Folder | Isi |
+| --- | --- |
+| `web/` | Aplikasi web: CodeIgniter 4.7, MySQL, template Tabler (Bootstrap 5) |
+| `android/` | Aplikasi Android yang membuka aplikasi web di server Anda |
+| `lokal/` | Pengaturan dan berkas `.bat` untuk menjalankan KETAN di Windows |
+| `basis-data.sql` | Tabel dan isi awal, untuk diimpor lewat phpMyAdmin. Dibuat dari berkas migrasi dengan `php buat-sql.php`. |
+
+## Menjalankan di Windows dengan XAMPP
+
+Butuh MySQL dari XAMPP dan PHP 8.2 ke atas. XAMPP boleh tetap memakai PHP 7.2, karena KETAN dijalankan terpisah dengan PHP 8.2. Situs lain di XAMPP tidak terpengaruh.
+
+1. Di XAMPP Control Panel, nyalakan MySQL. Di phpMyAdmin, buat basis data kosong bernama `ketan`.
+2. Unduh `ketan-….zip` dari halaman [Releases](https://github.com/akfahaci/ketan/releases), lalu ekstrak ke `C:\`, sehingga ada folder `C:\ketan`.
+3. Klik dua kali `jalankan-ketan.bat` di folder itu. Bila Windows menampilkan peringatan, pilih More info, lalu Run anyway.
+   PHP 8.2 dicari sendiri. Bila tidak ketemu, seret berkas `php.exe` milik PHP 8.2 ke jendela hitam itu lalu tekan Enter.
+4. Browser membuka `http://localhost:8082`. Isi kode pemasangan `ketan-lokal`, lalu nama, email, dan kata sandi admin yang Anda buat sendiri. Tabel dibuat otomatis, atau impor sendiri `basis-data.sql` sebelumnya.
+
+Jendela hitam harus tetap terbuka selama KETAN dipakai. Bila MySQL Anda memakai kata sandi, isi `database.default.password` di berkas `.env` dalam folder `ketan`.
+Cara ini hanya untuk komputer sendiri. Untuk internet, ikuti langkah hosting di bawah.
+
+## Memasang di hosting cPanel
+
+Butuh PHP 8.2 ke atas (ekstensi intl, mbstring, mysqli), MySQL 8 atau MariaDB 10.4 ke atas, dan HTTPS.
+
+1. Buat basis data dan penggunanya di menu MySQL Databases.
+2. Unggah `ketan-….zip` dari halaman Releases ke `public_html` lewat File Manager, Extract, lalu pindahkan seluruh isi folder `ketan` (termasuk berkas tersembunyi `.htaccess`) ke `public_html`.
+3. Salin `env-contoh.txt` menjadi `.env`, lalu isi alamat situs, basis data, dan kode pemasangan.
+4. Buka alamat situs. Halaman pemasangan muncul: isi kode tadi dan data admin.
+5. Hapus baris `ketan.kodePasang` dari `.env`.
+
+Di VPS, arahkan document root ke folder `web/public`. Dari kode sumber, jalankan dulu `composer install --no-dev` di folder `web`.
+
+## Menjalankan dari kode sumber
+
+Jalankan `composer install` di folder `web`, lalu salin `lokal/env-lokal.txt` menjadi `web/.env` dan `lokal/jalankan-ketan.bat` ke folder `web`.
+
+## Hak akses
+
+| | Petani | Petugas | Admin |
+| --- | --- | --- | --- |
+| Melihat data | miliknya sendiri | semua | semua |
+| Mencatat panen, mengajukan modal | miliknya sendiri | semua | semua |
+| Menambah dan mengubah petani, lahan, data acuan | | ya | ya |
+| Mencatat pembayaran modal | | ya | ya |
+| Memutuskan dan mencairkan modal, menghapus, mengatur pengguna | | | ya |
+
+## Cara hitung modal
+
+- Pinjaman: kewajiban = jumlah disetujui + jasa. Persen jasa berlaku untuk seluruh jangka waktu, bukan per tahun. Status menjadi Lunas saat kewajiban terbayar penuh.
+- Bagi hasil: pembayaran dicatat, lalu admin menandai selesai, karena jumlahnya bergantung pada panen.
+- Hibah: tidak ada pembayaran.
+- KETAN hanya mencatat. Uang tidak berpindah lewat aplikasi ini.
+
+## Aplikasi Android
+
+    KETAN_ALAMAT=https://ketan.desa.id bash android/build.sh
+
+Kunci penanda tangan APK (`ketan.keystore`) tidak disimpan di repositori ini. Simpan sendiri di tempat aman, karena pembaruan APK harus memakai kunci yang sama.
+Tanpa `KETAN_ALAMAT`, aplikasi menanyakan alamat server saat pertama dibuka. Aplikasi perlu internet.
+Kunci lain dipilih lewat `KETAN_KEYSTORE` dan `KETAN_SANDI`.
+Google Play meminta berkas AAB dan target Android terbaru, jadi rilis ke sana perlu dibangun dengan Android Studio.
+
+## Menguji
+
+Buat basis data kosong bernama `ketan_uji` sesuai `web/phpunit.dist.xml`, lalu `composer test` di folder `web`.
+
+## Merawat
+
+- Cadangkan basis data setiap hari dari panel hosting. NIK dan nomor HP adalah data pribadi, jadi simpan cadangannya di tempat aman.
+- Pembaruan aplikasi: buka menu **Sistem > Pembaruan aplikasi** sebagai admin. Berkas `.env` dan folder `writable` tidak diubah. Versi sebelumnya disimpan di `writable/pembaruan/cadangan`.
+- Bila tidak bisa lewat menu, ekstrak paket rilis menimpa folder lama, lalu buka `/pembaruan/selesai` sebagai admin.
+
+## Menerbitkan versi baru
+
+1. Naikkan `VERSI` di `web/app/Config/Versi.php` dan tulis perubahannya di `CATATAN-RILIS.md`.
+2. Kirim ke cabang `main`. GitHub menjalankan uji, membuat paket, lalu menerbitkannya di Releases.
+3. Menu Pembaruan aplikasi di setiap pemasangan akan menemukannya.
