@@ -20,6 +20,16 @@ Butuh MySQL dari XAMPP dan PHP 8.2 ke atas. XAMPP boleh tetap memakai PHP 7.2, k
 4. Browser membuka `http://localhost:8082`. Isi kode pemasangan `ketan-lokal`, lalu nama, email, dan kata sandi admin yang Anda buat sendiri. Tabel dibuat otomatis, atau impor sendiri `basis-data.sql` sebelumnya.
 
 Jendela hitam harus tetap terbuka selama KETAN dipakai. Bila MySQL Anda memakai kata sandi, isi `database.default.password` di berkas `.env` dalam folder `ketan`.
+
+### Membuka dari HP di Wi-Fi yang sama
+
+Tutup jendela KETAN, lalu klik dua kali `jalankan-ketan-hp.bat`. Jendela hitam menampilkan alamat server untuk HP, misalnya `192.168.1.10:8082`. Ketik alamat itu di aplikasi KETAN atau di browser HP.
+
+- Bila Windows menanyakan izin jaringan untuk PHP, centang Private networks, lalu Allow access.
+- Pakai hanya di Wi-Fi rumah atau kantor sendiri, karena sambungannya tidak dienkripsi.
+- Alamatnya bisa berubah saat komputer tersambung lagi ke Wi-Fi. Lihat jendela hitam bila HP tidak lagi tersambung.
+- Tombol Pakai lokasi HP saya butuh HTTPS, jadi tidak muncul lewat cara ini. Ketuk peta sebagai gantinya.
+
 Cara ini hanya untuk komputer sendiri. Untuk internet, ikuti langkah hosting di bawah.
 
 ## Memasang di hosting cPanel

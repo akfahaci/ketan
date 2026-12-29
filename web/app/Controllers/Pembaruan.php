@@ -59,6 +59,10 @@ class Pembaruan extends BaseController
     public function selesai()
     {
         service('migrations')->setNamespace('App')->latest();
+        // Pemasangan di komputer sendiri mendapat berkas untuk membuka KETAN dari HP.
+        if (is_file(ROOTPATH . 'jalankan-ketan.bat') && ! is_file(ROOTPATH . 'jalankan-ketan-hp.bat')) {
+            @copy(APPPATH . 'Lokal/jalankan-ketan-hp.bat', ROOTPATH . 'jalankan-ketan-hp.bat');
+        }
 
         return redirect()->to('pembaruan')->with('sukses', 'KETAN sekarang memakai versi ' . Versi::VERSI . '.');
     }

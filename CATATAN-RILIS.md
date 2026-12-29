@@ -1,5 +1,1 @@
-- Menu Biaya usaha tani: catat biaya benih, pupuk, upah, dan lainnya untuk setiap lahan.
-- Laporan laba rugi usaha tani: nilai panen dikurangi biaya, menurut petani, lahan, komoditas, bulan, atau desa. Bisa diunduh sebagai PDF atau Excel.
-- Halaman lahan menampilkan nilai panen, biaya, dan laba atau ruginya.
-- Laba rugi bisa dibuka untuk satu petani atau satu kelompok tani. Akun petani melihat laba ruginya sendiri.
-- Menu Dokumentasi kegiatan: catatan kegiatan berfoto untuk setiap petani dan kelompok tani, bisa diunduh sebagai PDF.
+- KETAN di komputer sendiri bisa dibuka dari HP di Wi-Fi yang sama. Tutup jendela KETAN, lalu jalankan `jalankan-ketan-hp.bat`. Alamat server untuk HP tampil di jendela itu.

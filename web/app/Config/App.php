@@ -200,4 +200,15 @@ class App extends BaseConfig
      * @see http://www.w3.org/TR/CSP/
      */
     public bool $CSPEnabled = true;
+
+    public function __construct()
+    {
+        parent::__construct();
+        // Pemasangan di komputer sendiri yang dibuka dari HP lewat Wi-Fi: tautan mengikuti alamat yang diketik di HP.
+        // Hanya berlaku untuk alamat jaringan lokal, jadi situs di hosting tidak terpengaruh.
+        if (preg_match('#^http://(localhost|127\.0\.0\.1)[:/]#', $this->baseURL)
+            && preg_match('/^(10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+)(:\d+)?\z/', $_SERVER['HTTP_HOST'] ?? '')) {
+            $this->baseURL = 'http://' . $_SERVER['HTTP_HOST'] . '/';
+        }
+    }
 }

@@ -9,7 +9,7 @@ K=$(mktemp -d); trap 'rm -rf "$K"' EXIT
 mkdir "$K/ketan"
 (cd web && cp -r .htaccess app public writable composer.json composer.lock spark preload.php env-contoh.txt "$K/ketan/")
 find "$K/ketan/writable" -type f ! -name index.html ! -name .htaccess -delete
-cp basis-data.sql lokal/jalankan-ketan.bat lokal/env-lokal.txt "$K/ketan/" && cp README.md "$K/ketan/PANDUAN.txt"
+cp basis-data.sql web/app/Lokal/jalankan-ketan-hp.bat lokal/jalankan-ketan.bat lokal/env-lokal.txt "$K/ketan/" && cp README.md "$K/ketan/PANDUAN.txt"
 composer install -q --no-dev --optimize-autoloader --no-interaction -d "$K/ketan"
 rm -f "ketan-$VERSI.zip" && (cd "$K" && zip -qr - ketan) > "ketan-$VERSI.zip"
 echo "ketan-$VERSI.zip"

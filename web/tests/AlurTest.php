@@ -362,6 +362,28 @@ final class AlurTest extends CIUnitTestCase
         $this->buka('admin', 'pemodalan?status=Lewat+jatuh+tempo')->assertSee('Ani');
     }
 
+    public function testAlamatIkutHpHanyaDiJaringanLokal(): void
+    {
+        $alamat = static function (string $dasar, string $host): string {
+            $_SERVER['HTTP_HOST'] = $host;
+            $lama = $_ENV['app.baseURL'] ?? null;
+            $_ENV['app.baseURL'] = $_SERVER['app.baseURL'] = $dasar;
+            $hasil = (new \Config\App())->baseURL;
+            unset($_SERVER['HTTP_HOST'], $_ENV['app.baseURL'], $_SERVER['app.baseURL']);
+            if ($lama !== null) {
+                $_ENV['app.baseURL'] = $lama;
+            }
+
+            return $hasil;
+        };
+        $sini = 'http://localhost:8082/';
+        $this->assertSame('http://192.168.1.10:8082/', $alamat($sini, '192.168.1.10:8082'));
+        foreach (['localhost:8082', 'jahat.com', '8.8.8.8:8082', '192.168.1.10.jahat.com', "10.0.0.1:80\n"] as $h) {
+            $this->assertSame($sini, $alamat($sini, $h), $h);
+        }
+        $this->assertSame('https://ketan.desa.id/', $alamat('https://ketan.desa.id/', '192.168.1.10:8082'));
+    }
+
     public function testPemasanganTertutupSetelahAdaPengguna(): void
     {
         $this->expectException(PageNotFoundException::class);
