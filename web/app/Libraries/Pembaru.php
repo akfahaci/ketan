@@ -220,7 +220,7 @@ class Pembaru
         $ca = CaBundle::getSystemCaRootBundlePath();
         if (function_exists('curl_init')) {
             $c = curl_init($url);
-            curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5, CURLOPT_PROTOCOLS_STR => 'https', CURLOPT_REDIR_PROTOCOLS_STR => 'https',
+            curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_MAXREDIRS => 5, CURLOPT_PROTOCOLS => CURLPROTO_HTTPS, CURLOPT_REDIR_PROTOCOLS => CURLPROTO_HTTPS,
                 CURLOPT_CONNECTTIMEOUT => 10, CURLOPT_TIMEOUT => $batas, CURLOPT_USERAGENT => 'KETAN', is_dir($ca) ? CURLOPT_CAPATH : CURLOPT_CAINFO => $ca]);
             $isi = curl_exec($c);
 

@@ -20,6 +20,11 @@ jobs:
         options: --health-cmd="mysqladmin ping -uketan -pketan-lokal" --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
       - uses: actions/checkout@v4
+      # Versi PHP terendah yang didukung.
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: intl, mbstring, mysqli, zip, curl
       - run: composer install --no-interaction --no-progress
         working-directory: web
       - run: vendor/bin/phpunit

@@ -33,7 +33,7 @@ echo KETAN berjalan di http://localhost:8082
 echo Biarkan jendela ini terbuka. Tutup jendela ini untuk menghentikan KETAN.
 echo.
 if not defined KETAN_TANPA_BROWSER start "" http://localhost:8082/
-"%PHP%" -n -d extension_dir="%EXT%" -d extension=mbstring -d extension=intl -d extension=mysqli -d extension=openssl -d extension=fileinfo -d extension=zip -S localhost:8082 -t public vendor\codeigniter4\framework\system\rewrite.php
+"%PHP%" -n -d extension_dir="%EXT%" -d extension=mbstring -d extension=intl -d extension=mysqli -d extension=openssl -d extension=fileinfo -d extension=zip -d extension=curl -S localhost:8082 -t public vendor\codeigniter4\framework\system\rewrite.php
 echo.
 echo KETAN berhenti. Bila ada pesan galat di atas, kirimkan fotonya.
 pause

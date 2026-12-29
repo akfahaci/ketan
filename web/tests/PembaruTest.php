@@ -84,6 +84,12 @@ final class PembaruTest extends CIUnitTestCase
         $this->assertSame('v1', $this->baca('vendor/autoload.php'));
     }
 
+    public function testAlamatYangTidakTersambungTidakMembuatGalat(): void
+    {
+        $ambil = new ReflectionMethod(Pembaru::class, 'ambil');
+        $this->assertSame(0, $ambil->invoke(new Pembaru($this->akar, $this->akar . 'writable/pembaruan'), 'https://127.0.0.1:1/', 3)[0]);
+    }
+
     public function testMembacaRilisGithub(): void
     {
         $r = ['tag_name' => 'v1.2.0', 'published_at' => '2026-12-29T00:00:00Z', 'body' => 'Isi', 'assets' => [['name' => 'ketan-1.2.0.zip', 'digest' => 'sha256:' . str_repeat('a', 64), 'browser_download_url' => 'https://github.com/akfahaci/ketan/releases/download/v1.2.0/ketan-1.2.0.zip']]];
